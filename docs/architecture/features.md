@@ -6,7 +6,7 @@
 
 ### 🎬 Dual-subtitle player
 
-- **Three sources:** YouTube (through `youtube-nocookie.com`), Vimeo, or a local video file played from a `Blob` URL that never uploads anywhere.
+- **Three sources:** YouTube (through the official IFrame Player API), Vimeo, or a local video file played from a `Blob` URL that never uploads anywhere.
 - **Formats:** SRT, VTT, ASS and SSA, plus a **bilingual single file** (two lines per cue, split into both tracks automatically). Files are validated by extension and capped at 2 MB.
 - **Independent tracks:** each language has its own colour, size, line height and width. Each burned-in line **drags on its own** anywhere inside the video, and one button moves the whole block between the bottom, middle and top of the picture (double-click a line to send it back).
 - **Choose a track's language:** each file row in the sidebar has a language selector listing all supported languages (Arabic, English, French, Spanish, German, Italian, Portuguese, Turkish, Persian, Urdu, Hebrew, Russian, Chinese, Japanese, Korean, Hindi, Indonesian, Dutch). An explicit pick always wins over language auto-detection (which only recognises Arabic/English/German) and survives reloads; *تلقائي* hands control back to detection.
@@ -14,7 +14,7 @@
 - **Words on the video:** click a word of the translation line to see its meaning in a card over the picture (a bottom sheet on phones, `Esc` closes it) — the same lookup, cache, vocabulary list and privacy switch as the sidebar. Press-and-drag still moves the line; only a click opens the card.
 - **Sync control:** nudge each track in small steps, or use **two-point sync** to fix subtitles that drift (frame-rate mismatches). Offsets are remembered per video and file.
 - **Synchronized transcript:** every line is a card with its timestamp; the current one is highlighted and kept in view, search finds text in either language, and clicking a line jumps to it.
-- **Study tools:** recall mode (hide the translation until you ask), shadowing mode (auto-pause after every line), repeat the current line 2–4 times, bookmarks, text-to-speech with a voice picker, playback speed up to 2×.
+- **Study tools:** recall mode (hide the translation until you ask), repeat the current line 2–4 times, bookmarks, text-to-speech with a voice picker, playback speed up to 2×.
 - **Everywhere:** keyboard shortcuts for everything, touch gestures, Picture-in-Picture, Media Session (lock-screen controls), fullscreen, resumes where you stopped.
 
 ### 🏠 Home navigation

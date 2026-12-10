@@ -4,6 +4,8 @@ import { Card } from '@/components/ui/Card'
 import { IconButton } from '@/components/ui/IconButton'
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap'
 import { KEYBOARD_SHORTCUTS, type KeyboardShortcutCategory } from '@/constants/keyboardShortcuts'
+import { useI18n } from '@/hooks/useI18n'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
 interface KeyboardShortcutsPanelProps {
   isOpen: boolean
@@ -12,7 +14,13 @@ interface KeyboardShortcutsPanelProps {
 
 // ترتيب عرض الفئات في اللوحة — KEYBOARD_SHORTCUTS نفسه يبقى مسطّحاً (لا
 // علاقة لترتيب الفئات بمنطق المعالجة في useKeyboardShortcuts إطلاقاً)
-const CATEGORY_ORDER: KeyboardShortcutCategory[] = ['تشغيل', 'تنقّل وتكرار', 'عام']
+const CATEGORY_ORDER: KeyboardShortcutCategory[] = ['playback', 'navigation', 'general']
+
+const CATEGORY_LABEL_KEYS: Record<KeyboardShortcutCategory, MessageKey> = {
+  playback: 'shortcuts.category.playback',
+  navigation: 'shortcuts.category.navigation',
+  general: 'shortcuts.category.general',
+}
 
 // يُحسَب مرة واحدة فقط عند تحميل الوحدة (KEYBOARD_SHORTCUTS ثابتة تماماً
 // ولا تتغيّر أثناء التشغيل) بدل إعادة التجميع في كل مرة تُفتَح فيها اللوحة
@@ -32,6 +40,7 @@ const GROUPED_SHORTCUTS = CATEGORY_ORDER.map((category) => ({
  * ثابت بالكامل بلا حالة داخلية، فلا حاجة لتحميلها كسولاً (بخلاف SettingsPanel الأثقل)
  */
 export function KeyboardShortcutsPanel({ isOpen, onClose }: KeyboardShortcutsPanelProps) {
+  const { t } = useI18n()
   const dialogRef = useDialogFocusTrap(isOpen, onClose)
 
   return (
@@ -54,7 +63,7 @@ export function KeyboardShortcutsPanel({ isOpen, onClose }: KeyboardShortcutsPan
             transition={{ type: 'tween', duration: 0.18 }}
             role="dialog"
             aria-modal="true"
-            aria-label="اختصارات لوحة المفاتيح"
+            aria-label={t('shortcuts.panel.title')}
             tabIndex={-1}
             className="fixed inset-0 z-50 m-auto h-fit max-h-[85vh] w-[calc(100%-1.5rem)] max-w-sm overflow-y-auto p-0 outline-hidden sm:max-w-md"
           >
@@ -62,9 +71,9 @@ export function KeyboardShortcutsPanel({ isOpen, onClose }: KeyboardShortcutsPan
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-text-primary">
                   <Keyboard size={18} aria-hidden="true" />
-                  اختصارات لوحة المفاتيح
+                  {t('shortcuts.panel.title')}
                 </h2>
-                <IconButton aria-label="إغلاق لوحة الاختصارات" onClick={onClose}>
+                <IconButton aria-label={t('shortcuts.panel.close')} onClick={onClose}>
                   <X size={19} aria-hidden="true" />
                 </IconButton>
               </div>
@@ -73,15 +82,15 @@ export function KeyboardShortcutsPanel({ isOpen, onClose }: KeyboardShortcutsPan
                 {GROUPED_SHORTCUTS.map(({ category, shortcuts }) => (
                   <div key={category} className="flex flex-col gap-0.5">
                     <h3 className="px-1.5 pb-0.5 font-mono text-xs font-medium text-text-muted">
-                      {category}
+                      {t(CATEGORY_LABEL_KEYS[category])}
                     </h3>
                     <ul className="flex flex-col gap-0.5">
                       {shortcuts.map((shortcut) => (
                         <li
-                          key={shortcut.description}
+                          key={shortcut.id}
                           className="flex items-center justify-between gap-3 rounded-md px-1.5 py-1.5 text-sm text-text-secondary"
                         >
-                          <span>{shortcut.description}</span>
+                          <span>{t(shortcut.descriptionKey)}</span>
                           <kbd className="shrink-0 rounded-sm border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-xs text-text-primary">
                             {shortcut.displayKey}
                           </kbd>

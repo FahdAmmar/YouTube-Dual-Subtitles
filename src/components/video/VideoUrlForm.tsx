@@ -5,6 +5,8 @@ import { extractVimeoVideoId } from '@/lib/vimeo/extractVimeoVideoId'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils/cn'
 import type { VideoSource } from '@/types/video.types'
+import { useI18n } from '@/hooks/useI18n'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
 interface VideoUrlFormProps {
   onVideoSourceSelected: (source: VideoSource) => void
@@ -48,10 +50,11 @@ const METHOD_TAB_CLASSNAME = (isActive: boolean) =>
  * الامتداد كمرجعية إضافية
  */
 export function VideoUrlForm({ onVideoSourceSelected, pendingLocalFileName }: VideoUrlFormProps) {
+  const { t } = useI18n()
   const [activeTab, setActiveTab] = useState<InputMethod>('url')
   const [inputValue, setInputValue] = useState('')
-  const [urlError, setUrlError] = useState<string | null>(null)
-  const [fileError, setFileError] = useState<string | null>(null)
+  const [urlError, setUrlError] = useState<MessageKey | null>(null)
+  const [fileError, setFileError] = useState<MessageKey | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
 
@@ -92,7 +95,7 @@ export function VideoUrlForm({ onVideoSourceSelected, pendingLocalFileName }: Vi
       return
     }
 
-    setUrlError('الرجاء إدخال رابط يوتيوب أو Vimeo صالح')
+    setUrlError('video.form.invalidUrl')
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -107,7 +110,7 @@ export function VideoUrlForm({ onVideoSourceSelected, pendingLocalFileName }: Vi
     const hasKnownExtension = Boolean(extension && ACCEPTED_VIDEO_EXTENSIONS.includes(extension))
 
     if (!isVideoMime && !hasKnownExtension) {
-      setFileError('صيغة الملف غير مدعومة — جرّب MP4 أو WebM أو MOV')
+      setFileError('video.form.unsupportedFile')
       return
     }
 
@@ -135,7 +138,7 @@ export function VideoUrlForm({ onVideoSourceSelected, pendingLocalFileName }: Vi
       </div>
 
       <div className="relative flex w-full flex-col gap-3">
-      <div role="radiogroup" aria-label="طريقة اختيار الفيديو" className="flex flex-wrap gap-1.5">
+      <div role="radiogroup" aria-label={t('video.form.method')} className="flex flex-wrap gap-1.5">
         <button
           type="button"
           role="radio"
@@ -143,7 +146,7 @@ export function VideoUrlForm({ onVideoSourceSelected, pendingLocalFileName }: Vi
           onClick={() => setActiveTab('url')}
           className={METHOD_TAB_CLASSNAME(activeTab === 'url')}
         >
-          رابط
+          {t('video.form.tabLink')}
         </button>
         <button
           type="button"
@@ -152,14 +155,14 @@ export function VideoUrlForm({ onVideoSourceSelected, pendingLocalFileName }: Vi
           onClick={() => setActiveTab('file')}
           className={METHOD_TAB_CLASSNAME(activeTab === 'file')}
         >
-          ملف من جهازي
+          {t('video.form.tabFile')}
         </button>
       </div>
 
       {activeTab === 'url' ? (
         <form onSubmit={handleUrlSubmit} className="flex w-full flex-col gap-2.5">
           <label htmlFor="video-url" className="text-xs font-medium text-text-muted">
-            رابط الفيديو
+            {t('video.form.urlLabel')}
           </label>
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <input
@@ -176,25 +179,25 @@ export function VideoUrlForm({ onVideoSourceSelected, pendingLocalFileName }: Vi
             />
             <Button type="submit" size="md" className="h-12 shrink-0">
               <Play size={17} aria-hidden="true" />
-              تشغيل
+              {t('common.play')}
             </Button>
           </div>
-          <p className="text-xs text-text-muted">يدعم روابط يوتيوب وVimeo</p>
+          <p className="text-xs text-text-muted">{t('video.form.supports')}</p>
           {urlError && (
             <p id="video-url-error" role="alert" className="flex items-center gap-1.5 text-sm text-error">
               <AlertCircle size={15} aria-hidden="true" />
-              {urlError}
+              {t(urlError)}
             </p>
           )}
         </form>
       ) : (
         <div className="flex w-full flex-col gap-2.5">
-          <span className="text-xs font-medium text-text-muted">ملف الفيديو</span>
+          <span className="text-xs font-medium text-text-muted">{t('video.form.fileLabel')}</span>
           {pendingLocalFileName && (
             <p className="flex items-center gap-1.5 rounded-md border border-console/40 bg-console/10 px-3 py-2 text-xs text-console">
               <Info size={13} className="shrink-0" aria-hidden="true" />
               <span>
-                لإكمال المشاهدة من حيث توقفت، أعد اختيار نفس الملف:{' '}
+                {t('video.form.resumeHint')}{' '}
                 <span className="font-mono font-semibold">{pendingLocalFileName}</span>
               </span>
             </p>
@@ -205,24 +208,24 @@ export function VideoUrlForm({ onVideoSourceSelected, pendingLocalFileName }: Vi
             className="flex h-12 w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-surface-elevated/60 px-4 text-sm font-medium text-text-secondary backdrop-blur-xs transition-all hover:border-console hover:bg-console/5 hover:text-console focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console/60"
           >
             <Upload size={17} aria-hidden="true" />
-            اختر ملف فيديو من جهازك
+            {t('video.form.chooseFile')}
           </button>
           <input
             ref={fileInputRef}
             type="file"
             accept="video/*"
             className="sr-only"
-            aria-label="اختيار ملف فيديو محلي"
+            aria-label={t('video.form.fileInputLabel')}
             onChange={handleFileChange}
           />
           <p className="flex items-center gap-1.5 text-xs text-text-muted">
             <FileVideo size={13} aria-hidden="true" />
-            يبقى الملف على جهازك بالكامل — لا يُرفَع لأي خادم
+            {t('video.form.privacy')}
           </p>
           {fileError && (
             <p role="alert" className="flex items-center gap-1.5 text-sm text-error">
               <AlertCircle size={15} aria-hidden="true" />
-              {fileError}
+              {t(fileError)}
             </p>
           )}
         </div>

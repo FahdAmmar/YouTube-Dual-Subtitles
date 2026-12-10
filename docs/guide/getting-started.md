@@ -84,7 +84,7 @@ npm run preview
 | `npm test` | Run the full unit + integration test suite once |
 | `npm run test:watch` | Run tests in watch mode during development |
 | `npm run e2e` | Real-Chrome accessibility (axe), CSP, and layout checks against a production build |
-| `npm run e2e:screens` | Real-Chrome axe checks of the home screen, settings, and vocabulary (list and review); port `4174` by default. Not part of the CI gate yet. |
+| `npm run e2e:screens` | Real-Chrome axe checks of the home screen, settings, and vocabulary (list and review); port `4174` by default. Part of the CI gate, right after `npm run e2e`. |
 
 The canonical **quality gate** (identical to CI, `.github/workflows/ci.yml`):
 

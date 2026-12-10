@@ -36,7 +36,7 @@ still updates every tick, but only that small component does.
 
 | Idea | Finding | Decision |
 |---|---|---|
-| Move `useLineLoop`, `useSceneRepeat`, `useShadowingMode`, `useCurrentSlice` onto the shared clock | They run only while their feature is on (or reading mode is open), so there is nothing to save in normal use; the loop jumps back at an 80 ms resolution that a 200 ms shared poll cannot give | Not done. Revisit only with a measured problem |
+| Move `useLineLoop`, `useSceneRepeat`, `useCurrentSlice` onto the shared clock | They run only while their feature is on (or reading mode is open), so there is nothing to save in normal use; the loop jumps back at an 80 ms resolution that a 200 ms shared poll cannot give | Not done. Revisit only with a measured problem |
 | Subset the Arabic font (Regular, 71,904 B) | Keep all Arabic and Latin: 59,784 B (-17%) but it drops `−`, arrows and `✓` that the shortcuts UI uses, so they would come from another font. Also drop Arabic Presentation Forms: 55,668 B (-23%), but legacy text would fall back to a system font. Also drop Latin-1: 47,408 B (-34%), but German umlauts would trigger a second font request | Rejected: gain of at most ~12 KB per weight against visible fallbacks, with no browser here to check them |
 | Replace `tailwind-merge` (28.5 KB raw in the first-page chunk) | `cn()` resolves conflicting Tailwind classes; a plain `clsx` would change styling where an override is relied on | Not done. A candidate for its own measured change, with a visual check |
 | More code splitting, `React.memo`/`useMemo` sweeps, image work | First-page JS is already far under the 200 KB guideline; hot components are already memoised; there are no images above the fold | No evidence they would move a number |

@@ -1,3 +1,4 @@
+import { translate } from '@/lib/i18n/runtime'
 /**
  * استخراج معرّف فيديو يوتيوب (Video ID) من رابط يُدخله المستخدم
  *
@@ -29,7 +30,7 @@ export function extractYouTubeVideoId(rawInput: string): ExtractVideoIdResult {
   const trimmed = rawInput.trim()
 
   if (!trimmed) {
-    return { success: false, videoId: null, error: 'الرجاء إدخال رابط الفيديو' }
+    return { success: false, videoId: null, error: translate('video.extract.empty') }
   }
 
   // محاولة أولى: اعتبار المدخل رابطاً كاملاً وتحليله عبر واجهة URL القياسية
@@ -44,7 +45,7 @@ export function extractYouTubeVideoId(rawInput: string): ExtractVideoIdResult {
 
   const allowedHosts = new Set(['youtube.com', 'm.youtube.com', 'youtu.be'])
   if (hostname && !allowedHosts.has(hostname)) {
-    return { success: false, videoId: null, error: 'الرابط ليس رابط يوتيوب صالحاً' }
+    return { success: false, videoId: null, error: translate('video.extract.notYouTube') }
   }
 
   for (const pattern of URL_PATTERNS) {
@@ -59,5 +60,5 @@ export function extractYouTubeVideoId(rawInput: string): ExtractVideoIdResult {
     return { success: true, videoId: trimmed, error: null }
   }
 
-  return { success: false, videoId: null, error: 'تعذّر التعرف على معرّف الفيديو من هذا الرابط' }
+  return { success: false, videoId: null, error: translate('video.extract.noId') }
 }

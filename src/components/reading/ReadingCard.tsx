@@ -14,6 +14,7 @@ import { WordDefinitionCard } from '@/components/console/WordDefinitionCard'
 import type { PairedSlice } from '@/lib/subtitles/pairCues'
 import type { CueWord } from '@/types/subtitle.types'
 import type { ViewMode } from '@/types/theme.types'
+import { useI18n } from '@/hooks/useI18n'
 
 export type LineStatus = 'past' | 'active' | 'future'
 
@@ -90,6 +91,7 @@ interface WordsProps {
 }
 
 function Words({ text, clock, timings, highlightColor, variant, onWordClick }: WordsProps) {
+  const { t } = useI18n()
   const timeline = useMemo(() => buildWordTimeline(text), [text])
   const activeIndex = getActiveIndex(timeline, timings, clock)
   const { isSaved } = useSavedWords()
@@ -108,7 +110,7 @@ function Words({ text, clock, timings, highlightColor, variant, onWordClick }: W
             // A word that opens a meaning is a button for keyboard and screen-reader users too. It stays a span
             // (not a <button>) so bidirectional text keeps flowing as one run
             {...(lookup ? { role: 'button', tabIndex: 0, ...buttonKeyHandlers(lookup) } : {})}
-            aria-label={saved ? `${token.text}، محفوظة في المفردات` : undefined}
+            aria-label={saved ? t('subtitles.word.saved', { word: token.text }) : undefined}
             data-saved={saved ? 'true' : undefined}
             data-word-state={clock === null ? undefined : isCurrent ? 'current' : token.wordIndex < activeIndex ? 'read' : 'upcoming'}
             onClick={
@@ -159,6 +161,7 @@ interface TextsProps {
 const TEXT_ALIGN = 'rtl:text-right ltr:text-left'
 
 function Texts(props: TextsProps) {
+  const { t } = useI18n()
   return (
     <>
       {props.primaryText && (
@@ -181,7 +184,7 @@ function Texts(props: TextsProps) {
         </p>
       )}
       {props.hiddenNotice && (
-        <p className="text-xs text-text-secondary">••• الترجمة مخفية</p>
+        <p className="text-xs text-text-secondary">{t('console.slice.hidden')}</p>
       )}
       {props.secondaryText && (
         <p
@@ -217,6 +220,7 @@ const ACTION_BUTTON =
   'flex h-8 w-8 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-bg/60 hover:text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console'
 
 function ReadingCardComponent(props: ReadingCardProps) {
+  const { t } = useI18n()
   const { slice, status, isSwapped } = props
   const [lookupWord, setLookupWord] = useState<string | null>(null)
 
@@ -328,25 +332,25 @@ function ReadingCardComponent(props: ReadingCardProps) {
           isActive && 'opacity-100',
         )}
       >
-        <button type="button" aria-label="تشغيل من هذا المقطع" onClick={() => props.onSeek(slice)} className={ACTION_BUTTON}>
+        <button type="button" aria-label={t('reading.card.playFrom')} onClick={() => props.onSeek(slice)} className={ACTION_BUTTON}>
           <Play size={14} aria-hidden="true" />
         </button>
         {canSpeak && (
           <button
             type="button"
-            aria-label="نطق هذا المقطع بصوت الجهاز"
+            aria-label={t('reading.card.speak')}
             onClick={() => speakText(speakable ?? '', speakLang)}
             className={ACTION_BUTTON}
           >
             <Volume2 size={14} aria-hidden="true" />
           </button>
         )}
-        <button type="button" aria-label="نسخ هذا المقطع" onClick={() => props.onCopy(slice)} className={ACTION_BUTTON}>
+        <button type="button" aria-label={t('reading.card.copy')} onClick={() => props.onCopy(slice)} className={ACTION_BUTTON}>
           <Copy size={14} aria-hidden="true" />
         </button>
         <button
           type="button"
-          aria-label={props.isBookmarked ? 'إزالة المقطع من المفضلة' : 'إضافة المقطع إلى المفضلة'}
+          aria-label={props.isBookmarked ? t('reading.card.unbookmark') : t('reading.card.bookmark')}
           aria-pressed={props.isBookmarked}
           onClick={() => props.onToggleBookmark(slice)}
           className={ACTION_BUTTON}

@@ -5,6 +5,7 @@ import { useCurrentVideoKey } from '@/context/VideoKeyContext'
 import { useGlossary } from '@/hooks/useGlossary'
 import { summarizeForGlossary } from '@/lib/dictionary/readingDisplay'
 import { GrammarReadings } from './GrammarReadings'
+import { useI18n } from '@/hooks/useI18n'
 
 interface WordDefinitionCardProps {
   word: string
@@ -33,6 +34,7 @@ export function WordDefinitionCard({
   sentenceTime,
   onClose,
 }: WordDefinitionCardProps) {
+  const { t } = useI18n()
   const videoKey = useCurrentVideoKey()
   const [state, setState] = useState<CardState>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -70,7 +72,7 @@ export function WordDefinitionCard({
         <button
           type="button"
           onClick={onClose}
-          aria-label="إغلاق بطاقة التعريف"
+          aria-label={t('console.word.close')}
           className="shrink-0 rounded-sm text-text-muted transition-colors hover:text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         >
           <X size={14} aria-hidden="true" />
@@ -80,33 +82,31 @@ export function WordDefinitionCard({
       {state.kind === 'loading' && (
         <div className="flex items-center gap-1.5 text-xs text-text-muted" role="status">
           <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-          <span>جارٍ البحث…</span>
+          <span>{t('console.word.looking')}</span>
         </div>
       )}
 
       {state.kind === 'disabled' && (
-        <p className="text-xs text-text-muted">
-          البحث عن المعنى متوقف حالياً لأنه يرسل الكلمة إلى مواقع خارجية. يمكنك تفعيله من إعدادات الترجمة.
-        </p>
+        <p className="text-xs text-text-muted">{t('console.word.disabled')}</p>
       )}
 
       {state.kind === 'error' && (
         <div className="flex flex-col gap-1.5">
-          <p className="text-xs text-text-muted">تعذّر جلب المعنى (تحقق من الاتصال بالإنترنت، أو قد تكون الحصة اليومية للخدمة انتهت)</p>
+          <p className="text-xs text-text-muted">{t('console.word.error')}</p>
           <button
             type="button"
             onClick={retry}
             className="flex w-fit items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs font-medium text-console transition-colors hover:bg-console/10"
           >
             <RefreshCw size={12} aria-hidden="true" />
-            إعادة المحاولة
+            {t('common.retry')}
           </button>
         </div>
       )}
 
       {state.kind === 'not-found' && (
         <div className="flex flex-col gap-1.5">
-          <p className="text-xs text-text-muted">لم نعثر على معنى لهذه الكلمة في المصادر المتاحة</p>
+          <p className="text-xs text-text-muted">{t('console.word.notFound')}</p>
           <a
             href={fallbackUrl}
             target="_blank"
@@ -114,7 +114,7 @@ export function WordDefinitionCard({
             className="flex w-fit items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs font-medium text-console transition-colors hover:bg-console/10"
           >
             <ExternalLink size={12} aria-hidden="true" />
-            البحث في مترجم جوجل
+            {t('console.word.googleTranslate')}
           </a>
         </div>
       )}
@@ -128,7 +128,7 @@ export function WordDefinitionCard({
               </p>
               {state.result.alternatives.length > 0 && (
                 <p className="text-xs text-text-muted" dir="auto">
-                  أو: {state.result.alternatives.join(' · ')}
+                  {t('console.word.or', { list: state.result.alternatives.join(' · ') })}
                 </p>
               )}
             </div>
@@ -179,15 +179,13 @@ export function WordDefinitionCard({
             className="mt-1 flex w-fit items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs font-medium text-console transition-colors disabled:text-text-muted enabled:hover:bg-console/10"
           >
             {isSaved ? <BookmarkCheck size={13} aria-hidden="true" /> : <BookmarkPlus size={13} aria-hidden="true" />}
-            {isSaved ? 'أُضيفت إلى المفردات' : 'أضف إلى المفردات'}
+            {isSaved ? t('console.word.added') : t('console.word.add')}
           </button>
         </>
       )}
 
       {state.kind !== 'disabled' && (
-        <p className="text-xs leading-snug text-text-muted">
-          تُرسَل الكلمة إلى MyMemory وويكاموس للبحث عنها، ويمكن إيقاف ذلك من الإعدادات.
-        </p>
+        <p className="text-xs leading-snug text-text-muted">{t('console.word.privacy')}</p>
       )}
     </div>
   )

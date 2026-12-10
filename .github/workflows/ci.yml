@@ -15,7 +15,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,3 +34,5 @@ jobs:
       - run: npm run budget
       # Real-browser accessibility + CSP check of reading mode, against the build above (ubuntu runners ship Chrome)
       - run: npm run e2e
+      # Axe checks of the home, settings, vocabulary and review screens in four scenarios (port 4174, same build)
+      - run: npm run e2e:screens

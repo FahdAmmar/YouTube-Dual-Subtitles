@@ -2,8 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadVimeoPlayerAPI } from '@/lib/vimeo/loadVimeoPlayerAPI'
 import { YT_PLAYER_STATE, type YouTubePlayerState } from '@/types/youtube.types'
 import type { VimeoErrorPayload, VimeoPlayerInstance, VimeoTimeUpdatePayload } from '@/types/vimeo.types'
+import { useAudioControls, type AudioControlState } from './useAudioControls'
+import { createVimeoDriver } from '@/lib/audio/audioDrivers'
+import { useI18n } from './useI18n'
+import { resolveMessage, type LocalizedMessage } from '@/lib/i18n/localizedMessage'
 
-const GENERIC_LOAD_ERROR = 'تعذّر تشغيل هذا الفيديو (قد يكون خاصاً، محذوفاً، أو مقيَّد التضمين)'
+const GENERIC_LOAD_ERROR: LocalizedMessage = { key: 'video.error.vimeo.unavailable' }
 
 export interface UseVimeoPlayerResult {
   /** عنصر الحاوية الذي يجب ربطه بالـ DOM ليحل محله المشغّل */
@@ -22,7 +26,7 @@ export interface UseVimeoPlayerResult {
   playbackRate: number
   setPlaybackRate: (rate: number) => void
   getCurrentTime: () => number
-  getInitialAudioState: () => { isMuted: boolean; volume: number }
+  audio: AudioControlState
   getVolume: () => number
   qualityLevels: string[]
   currentQuality: string
@@ -40,22 +44,24 @@ export interface UseVimeoPlayerResult {
  * ولا يمكنها انتظار Promise في كل استدعاء
  */
 export function useVimeoPlayer(videoId: string | null, hash: string | null): UseVimeoPlayerResult {
+  const { t } = useI18n()
   // A lazy initial state runs once; `useRef(expression)` would build a random id on every render and drop it
   const [containerId] = useState(() => `vimeo-player-${Math.random().toString(36).slice(2)}`)
   const playerRef = useRef<VimeoPlayerInstance | null>(null)
   const currentTimeRef = useRef(0)
-  const isMutedRef = useRef(false)
-  // نطاق موحّد 0-100 كبقية التطبيق (يوتيوب ومحلي)، رغم أن Vimeo نفسه يستخدم 0-1
-  const volumeRef = useRef(100)
 
   const [duration, setDuration] = useState(0)
   const [playerState, setPlayerState] = useState<YouTubePlayerState>(YT_PLAYER_STATE.UNSTARTED)
   const [isReady, setIsReady] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<LocalizedMessage | null>(null)
   const [videoTitle, setVideoTitle] = useState<string | null>(null)
   const [playbackRate, setPlaybackRateState] = useState(1)
   const [qualityLevels, setQualityLevels] = useState<string[]>([])
   const [currentQuality, setCurrentQuality] = useState('auto')
+
+  // Volume and mute are the shared audio controls; this hook only says how to reach the Vimeo player
+  const getAudioDriver = useCallback(() => (playerRef.current ? createVimeoDriver(playerRef.current) : null), [])
+  const { audio, setVolume, toggleMute, getVolume, syncWithPlayer } = useAudioControls(getAudioDriver)
 
   useEffect(() => {
     if (!videoId) return
@@ -92,10 +98,12 @@ export function useVimeoPlayer(videoId: string | null, hash: string | null): Use
         player.on('pause', () => setPlayerState(YT_PLAYER_STATE.PAUSED))
         player.on('ended', () => setPlayerState(YT_PLAYER_STATE.ENDED))
         player.on('bufferstart', () => setPlayerState(YT_PLAYER_STATE.BUFFERING))
+        // Not fired on devices that cannot set the volume; the state is re-read from the player either way
+        player.on('volumechange', () => void syncWithPlayer())
         player.on('error', (payload) => {
           if (isCancelled) return
           const error = payload as VimeoErrorPayload | undefined
-          setLoadError(error?.message || GENERIC_LOAD_ERROR)
+          setLoadError(error?.message ? { text: error.message } : GENERIC_LOAD_ERROR)
         })
 
         player
@@ -104,27 +112,25 @@ export function useVimeoPlayer(videoId: string | null, hash: string | null): Use
             Promise.all([
               player.getDuration(),
               player.getVideoTitle(),
-              player.getVolume(),
-              player.getMuted(),
               player.getQualities(),
             ]),
           )
-          .then(([videoDuration, title, volume, muted, qualities]) => {
+          .then(([videoDuration, title, qualities]) => {
             if (isCancelled) return
             setIsReady(true)
             setDuration(videoDuration)
             setVideoTitle(title || null)
-            volumeRef.current = Math.round(volume * 100)
-            isMutedRef.current = muted
             setQualityLevels(qualities.map((q) => q.id))
             setCurrentQuality(qualities.find((q) => q.active)?.id ?? 'auto')
+            // Put the saved volume on this video, then show what the player reports
+            void syncWithPlayer({ applyPreference: true })
           })
           .catch(() => {
             if (!isCancelled) setLoadError(GENERIC_LOAD_ERROR)
           })
       })
       .catch(() => {
-        if (!isCancelled) setLoadError('تعذّر تحميل مشغّل Vimeo، تحقق من اتصالك بالإنترنت')
+        if (!isCancelled) setLoadError({ key: 'video.error.vimeo.apiLoad' })
       })
 
     return () => {
@@ -135,14 +141,9 @@ export function useVimeoPlayer(videoId: string | null, hash: string | null): Use
         player.destroy().catch(() => {})
       }
     }
-  }, [videoId, hash, containerId])
+  }, [videoId, hash, containerId, syncWithPlayer])
 
   const getCurrentTime = useCallback(() => currentTimeRef.current, [])
-  const getVolume = useCallback(() => volumeRef.current, [])
-  const getInitialAudioState = useCallback(
-    () => ({ isMuted: isMutedRef.current, volume: volumeRef.current }),
-    [],
-  )
 
   const play = useCallback(() => {
     playerRef.current?.play().catch(() => {})
@@ -159,30 +160,6 @@ export function useVimeoPlayer(videoId: string | null, hash: string | null): Use
     // تحديث فوري متفائل بدل انتظار Promise — يمنع تأخّراً محسوساً في
     // عرض الوقت الحالي بعد كل قفزة يدوية (نقر شريحة التقدّم أو اختصار)
     currentTimeRef.current = seconds
-  }, [])
-
-  const toggleMute = useCallback(() => {
-    const player = playerRef.current
-    if (!player) return
-    const nextMuted = !isMutedRef.current
-    player
-      .setMuted(nextMuted)
-      .then(() => {
-        isMutedRef.current = nextMuted
-      })
-      .catch(() => {})
-  }, [])
-
-  const setVolume = useCallback((volume: number) => {
-    const player = playerRef.current
-    if (!player) return
-    const clamped = Math.min(Math.max(volume, 0), 100)
-    player
-      .setVolume(clamped / 100)
-      .then(() => {
-        volumeRef.current = clamped
-      })
-      .catch(() => {})
   }, [])
 
   const setPlaybackRate = useCallback((rate: number) => {
@@ -205,7 +182,7 @@ export function useVimeoPlayer(videoId: string | null, hash: string | null): Use
     duration,
     playerState,
     isReady,
-    loadError,
+    loadError: resolveMessage(t, loadError),
     videoTitle,
     play,
     pause,
@@ -215,7 +192,7 @@ export function useVimeoPlayer(videoId: string | null, hash: string | null): Use
     playbackRate,
     setPlaybackRate,
     getCurrentTime,
-    getInitialAudioState,
+    audio,
     getVolume,
     qualityLevels,
     currentQuality,

@@ -8,6 +8,7 @@ import { tokenizeIntoWords, isWhitespaceToken, stripSurroundingPunctuation } fro
 import { WordDefinitionCard } from './WordDefinitionCard'
 import type { PairedSlice } from '@/lib/subtitles/pairCues'
 import type { ViewMode } from '@/types/theme.types'
+import { useI18n } from '@/hooks/useI18n'
 
 interface SliceCardProps {
   slice: PairedSlice
@@ -37,12 +38,13 @@ function progressPercent(time: number, start: number, end: number): number {
 }
 
 function ActiveProgress({ start, end, getCurrentTime }: { start: number; end: number; getCurrentTime: () => number }) {
+  const { t } = useI18n()
   const percent = useClockSelector(getCurrentTime, (time) => progressPercent(time, start, end))
   return (
     <div
       className="h-0.5 w-full overflow-hidden rounded-full bg-console/15"
       role="progressbar"
-      aria-label="تقدّم قراءة المقطع الحالي"
+      aria-label={t('console.slice.progress')}
       aria-valuenow={Math.round(percent)}
       aria-valuemin={0}
       aria-valuemax={100}
@@ -86,6 +88,7 @@ function SliceCardImpl({
   sourceLang,
   getCurrentTime,
 }: SliceCardProps) {
+  const { t } = useI18n()
   const visibleTracks = getVisibleTracks(viewMode, isTranslationRevealed)
   const showSource = visibleTracks.source && slice.sourceText
   const showTranslation = visibleTracks.translation && slice.translationText
@@ -151,9 +154,7 @@ function SliceCardImpl({
         )}
 
         {isTranslationHidden && (
-          <p className="text-xs text-text-muted">
-            ••• الترجمة مخفية
-          </p>
+          <p className="text-xs text-text-muted">{t('console.slice.hidden')}</p>
         )}
 
         {/* النص الأجنبي الأساسي — أكبر وأوضح، هو محور القراءة أثناء المتابعة.
@@ -203,7 +204,7 @@ function SliceCardImpl({
           type="button"
           onClick={() => onToggleBookmark(slice)}
           aria-pressed={isBookmarked}
-          aria-label={isBookmarked ? 'إزالة هذا المقطع من المفضلة' : 'إضافة هذا المقطع إلى المفضلة'}
+          aria-label={isBookmarked ? t('console.slice.unbookmark') : t('console.slice.bookmark')}
           className={cn(
             'absolute inset-e-9 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full transition-opacity duration-150 hover:opacity-100 hover:text-console focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console',
             isBookmarked ? 'text-console opacity-100' : 'text-text-muted opacity-70',
@@ -217,7 +218,7 @@ function SliceCardImpl({
         <button
           type="button"
           onClick={() => speakText(speakableText, speakableLang)}
-          aria-label="نطق نص هذا المقطع بصوت الجهاز"
+          aria-label={t('console.slice.speak')}
           className="absolute inset-e-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full text-text-muted opacity-70 transition-opacity duration-150 hover:opacity-100 hover:text-console focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         >
           <Volume2 size={12} aria-hidden="true" />

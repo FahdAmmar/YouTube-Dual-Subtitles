@@ -2,20 +2,18 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { Download, Upload, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { downloadTextFile } from '@/lib/subtitles/serializeSRT'
-import { createBackup, parseBackup, applyBackup, BackupError, MAX_BACKUP_BYTES } from '@/lib/utils/backup'
+import { createBackup, parseBackup, applyBackup, backupFileName, BackupError, MAX_BACKUP_BYTES } from '@/lib/utils/backup'
+import { useI18n } from '@/hooks/useI18n'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
 type Status =
   | { kind: 'idle' }
   | { kind: 'exported' }
   | { kind: 'restored' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; messageKey: MessageKey }
 
-function backupFileName(): string {
-  return `dual-subtitles-backup_${new Date().toISOString().slice(0, 10)}.json`
-}
-
-function toErrorMessage(error: unknown): string {
-  return error instanceof BackupError ? error.message : 'حدث خطأ غير متوقع أثناء معالجة الملف'
+function toErrorKey(error: unknown): MessageKey {
+  return error instanceof BackupError ? error.key : 'settings.backup.unexpectedError'
 }
 
 /**
@@ -24,6 +22,7 @@ function toErrorMessage(error: unknown): string {
  * تحميل الصفحة لأن حالة React الحالية لا تُقرأ من التخزين إلا عند الإقلاع
  */
 export function BackupPanel() {
+  const { t } = useI18n()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
 
@@ -32,7 +31,7 @@ export function BackupPanel() {
       downloadTextFile(JSON.stringify(await createBackup()), backupFileName())
       setStatus({ kind: 'exported' })
     } catch (error) {
-      setStatus({ kind: 'error', message: toErrorMessage(error) })
+      setStatus({ kind: 'error', messageKey: toErrorKey(error) })
     }
   }
 
@@ -43,35 +42,35 @@ export function BackupPanel() {
     if (!file) return
 
     try {
-      if (file.size > MAX_BACKUP_BYTES) throw new BackupError('الملف أكبر من الحد المسموح')
+      if (file.size > MAX_BACKUP_BYTES) throw new BackupError('settings.backup.error.tooLarge')
       await applyBackup(parseBackup(await file.text()))
       setStatus({ kind: 'restored' })
     } catch (error) {
-      setStatus({ kind: 'error', message: toErrorMessage(error) })
+      setStatus({ kind: 'error', messageKey: toErrorKey(error) })
     }
   }
 
   return (
     <div className="flex flex-col gap-2 border-s-4 border-border ps-4">
-      <h3 className="text-sm font-semibold text-text-primary">نسخة احتياطية</h3>
+      <h3 className="text-sm font-semibold text-text-primary">{t('settings.backup.title')}</h3>
       <p className="text-xs text-text-muted">
-        احفظ إعداداتك وسجل المشاهدة والمفردات وملفات الترجمة في ملف، واستعدها على أي متصفح أو جهاز.
+        {t('settings.backup.description')}
       </p>
 
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" onClick={handleExport}>
           <Download size={15} aria-hidden="true" />
-          تصدير نسخة احتياطية
+          {t('settings.backup.export')}
         </Button>
         <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
           <Upload size={15} aria-hidden="true" />
-          استعادة من ملف
+          {t('settings.backup.restore')}
         </Button>
         <input
           ref={fileInputRef}
           type="file"
           accept="application/json,.json"
-          aria-label="اختيار ملف نسخة احتياطية"
+          aria-label={t('settings.backup.fileLabel')}
           onChange={handleFileChosen}
           className="hidden"
         />
@@ -79,21 +78,21 @@ export function BackupPanel() {
 
       {status.kind === 'exported' && (
         <p role="status" className="text-xs text-text-secondary">
-          تم تنزيل النسخة الاحتياطية
+          {t('settings.backup.exported')}
         </p>
       )}
       {status.kind === 'restored' && (
         <div role="status" className="flex flex-col items-start gap-2 text-xs text-text-secondary">
-          تمت الاستعادة. أعد تحميل الصفحة لتطبيق البيانات المستعادة.
+          {t('settings.backup.restored')}
           <Button size="sm" onClick={() => window.location.reload()}>
             <RefreshCw size={15} aria-hidden="true" />
-            إعادة تحميل الصفحة
+            {t('common.reloadPage')}
           </Button>
         </div>
       )}
       {status.kind === 'error' && (
         <p role="alert" className="text-xs font-medium text-red-500">
-          {status.message}
+          {t(status.messageKey)}
         </p>
       )}
     </div>

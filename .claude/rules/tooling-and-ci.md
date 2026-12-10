@@ -18,7 +18,7 @@ paths:
 - Scripts that exist: `dev`, `build` (type-checks first), `budget`, `typecheck`, `preview`, `lint`, `lint:strict`, `test`,
   `test:watch`, `e2e`, `e2e:screens`. Check `package.json` before assuming another one exists; a missing script is not
   a passing check.
-- CI (`.github/workflows/ci.yml`) runs `npm ci`, `typecheck`, `lint`, `lint:strict`, `test`, `build`, `budget`, `e2e` in
+- CI (`.github/workflows/ci.yml`) runs `npm ci`, `typecheck`, `lint`, `lint:strict`, `test`, `build`, `budget`, `e2e`, `e2e:screens` in
   that order on Node 22. A change is only done when the same sequence passes locally.
 - Lint is ESLint 10 with a flat config (`eslint.config.js`, `defineConfig`), run with `--max-warnings 0`, so a
   warning fails the gate. Only `rules-of-hooks` (error) and `exhaustive-deps` (warn) of `eslint-plugin-react-hooks` 7 are

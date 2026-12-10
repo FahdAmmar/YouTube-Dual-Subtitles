@@ -4,6 +4,7 @@ import { useDraggableOverlayPosition } from '@/hooks/useDraggableOverlayPosition
 import { cn } from '@/lib/utils/cn'
 import type { LineOffset, SubtitleLine as SubtitleLineId } from '@/lib/subtitles/subtitleLayout'
 import { ClickableWords } from './ClickableWords'
+import { useI18n } from '@/hooks/useI18n'
 
 /** The reference line is smaller and lighter so the language being learned stays the focus */
 const LINE_STYLES: Record<SubtitleLineId, { fontScale: number; className: string; backdropClassName: string }> = {
@@ -46,6 +47,7 @@ export function SubtitleLine({
   stageRef,
   onWordClick,
 }: SubtitleLineProps) {
+  const { t } = useI18n()
   const lineRef = useRef<HTMLDivElement>(null)
   const { transformPx, isDragging, onPointerDown, onDoubleClick, wasDragged } = useDraggableOverlayPosition(
     stageRef,
@@ -63,7 +65,7 @@ export function SubtitleLine({
       onDoubleClick={onDoubleClick}
       // Width cap lives here, where the reference width (the stage) is definite; on the <p> it would wrap early
       style={{ transform: `translate(${transformPx.x}px, ${transformPx.y}px)`, maxWidth: `${maxWidthPercent}%` }}
-      title="اسحب لتحريك هذا السطر، أو انقر نقراً مزدوجاً لإعادته لموضعه"
+      title={t('subtitles.line.dragHint')}
       className={cn(
         'pointer-events-auto flex touch-none select-none flex-col items-center rounded-md ring-white/0 ring-offset-2 ring-offset-transparent transition-shadow hover:ring-2 hover:ring-white/25',
         isDragging ? 'cursor-grabbing' : 'cursor-grab',

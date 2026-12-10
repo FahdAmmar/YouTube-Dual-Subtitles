@@ -4,6 +4,7 @@ import { useVimeoPlayer } from './useVimeoPlayer'
 import { useLocalVideoPlayer } from './useLocalVideoPlayer'
 import type { VideoSource } from '@/types/video.types'
 import type { YouTubePlayerState } from '@/types/youtube.types'
+import type { AudioControlState } from './useAudioControls'
 
 /** الوجهة التي يجب أن يُركَّب فيها المشغّل فعلياً — تختلف جوهرياً حسب مصدر الفيديو */
 export type VideoRenderTarget =
@@ -17,6 +18,8 @@ export interface UseVideoPlayerResult {
   playerState: YouTubePlayerState
   isReady: boolean
   loadError: string | null
+  /** The error code the provider reported (YouTube only), kept for diagnostics; null when there is none */
+  loadErrorCode?: number | null
   /** عنوان الفيديو — متاح ليوتيوب وVimeo (فارغ للفيديو المحلي؛ اسم الملف نفسه يكفي كعنوان هناك) */
   videoTitle: string | null
   play: () => void
@@ -27,7 +30,8 @@ export interface UseVideoPlayerResult {
   playbackRate: number
   setPlaybackRate: (rate: number) => void
   getCurrentTime: () => number
-  getInitialAudioState: () => { isMuted: boolean; volume: number }
+  /** Level, mute state and whether this device allows setting the level; kept in step with the player */
+  audio: AudioControlState
   getVolume: () => number
   qualityLevels: string[]
   currentQuality: string

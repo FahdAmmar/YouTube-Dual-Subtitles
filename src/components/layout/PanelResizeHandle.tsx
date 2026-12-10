@@ -1,5 +1,6 @@
 import { ChevronsLeftRight } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
+import { useI18n } from '@/hooks/useI18n'
 
 interface PanelResizeHandleProps {
   width: number
@@ -33,11 +34,12 @@ export function PanelResizeHandle({
   onDoubleClick,
   className,
 }: PanelResizeHandleProps) {
+  const { t } = useI18n()
   return (
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label="تغيير عرض اللوحة الجانبية بالسحب أو بمفتاحي السهم"
+      aria-label={t('app.panelResize')}
       aria-valuenow={Math.round(width)}
       aria-valuemin={minWidth}
       aria-valuemax={Math.round(maxWidth)}

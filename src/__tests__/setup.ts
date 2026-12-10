@@ -3,6 +3,12 @@ import '@testing-library/jest-dom/vitest'
 // subtitleContentStore.ts (تخزين محتوى ملفات الترجمة لسجل المشاهدات)
 import 'fake-indexeddb/auto'
 import { configure } from '@testing-library/react'
+import { beforeEach } from 'vitest'
+import { loadCatalog, setLanguage } from '@/lib/i18n/runtime'
+
+// The app loads the messages of the language in use before it renders (see main.tsx); tests render components
+// directly, so both languages are loaded here, once, before the first test
+await Promise.all([loadCatalog('ar'), loadCatalog('en')])
 
 // The default 1 s wait is shorter than some multi-step flows (remounting the app and restoring saved state)
 // take when ~90 test files share the CPU: one such test failed once in a full run at 1.3 s, while it takes
@@ -60,6 +66,13 @@ if (typeof window.SpeechSynthesisUtterance === 'undefined') {
 // تماماً، بينما التطبيق الفعلي يعمل دوماً بـ RTL
 document.documentElement.dir = 'rtl'
 document.documentElement.lang = 'ar'
+
+// The interface language defaults from the browser (jsdom reports en-US), but the existing suite exercises the
+// Arabic interface the app shipped with: pin it before every test, and never persist it, so a test that switches
+// to English cannot leak into the next one. Tests of the language choice itself set it explicitly.
+beforeEach(() => {
+  setLanguage('ar', { persist: false })
+})
 
 // jsdom لا يُنفّذ محرك تخطيط (Layout Engine) حقيقياً، فتُعيد
 // getBoundingClientRect() دوماً أصفاراً لكل العناصر بلا استثناء. أي كود

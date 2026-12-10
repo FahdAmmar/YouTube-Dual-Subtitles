@@ -53,8 +53,8 @@ subtitle files and vocabulary live in `localStorage` and `IndexedDB`, inside you
 one JSON backup.
 
 > [!NOTE]
-> The interface is currently **Arabic and right-to-left (RTL)**; translating it is planned (see
-> [Future additions](#future-additions)).
+> The interface is available in **English** and **Arabic** (right-to-left). Switch with the language button in the
+> header; the choice is remembered. See [Interface language and audio](docs/guide/interface-language-and-audio.md).
 
 ### Main features
 
@@ -65,8 +65,11 @@ one JSON backup.
 - **Reading mode**: a lyrics-style list that follows the audio and highlights the word being spoken.
 - **Vocabulary and review**: click a word for its meaning, save it with its sentence, then review it with
   spaced repetition; export to CSV or Anki Cloze. German adds article, plural, verb forms and lemma.
-- **Study tools**: recall mode, shadowing mode, line repeat, bookmarks, text-to-speech, playback speed up to 2×.
+- **Study tools**: recall mode, line repeat, bookmarks, text-to-speech, playback speed up to 2×.
 - **Installable PWA** that works offline once loaded, with light and dark themes checked for WCAG AA contrast.
+- **Data safety**: saved words are never trimmed behind your back, a change the browser cannot store is reported,
+  and if something fails you can download a copy of your data or reset it from the error screen
+  ([details](docs/guide/privacy-and-storage.md)).
 - **Touch-friendly interface**: icon buttons keep ~44 px tap areas on touch screens, rarely used actions sit in a
   "more options" menu, clearing the watch history asks for confirmation, and the interface accent can optionally follow
   the subtitle colour (off by default).
@@ -91,11 +94,13 @@ npm run dev     # start the dev server at http://localhost:5173
 | `npm run build` | Type-check, then production build |
 | `npm run build && npm run budget` | Fail if the first-page JavaScript/CSS or a lazy chunk exceeds its gzip budget |
 | `npm run build && npm run e2e` | Real-Chrome accessibility, CSP and layout check (needs Chrome, see `CHROME_PATH`) |
+| `npm run build && npm run e2e:screens` | Real-Chrome accessibility check of the home, settings and vocabulary screens (CI runs it after `e2e`) |
 
 ### More documentation
 
 - [Getting started](docs/guide/getting-started.md), [usage and shortcuts](docs/guide/usage.md), [performance ledger](docs/guide/performance-ledger.md),
-  [privacy and storage](docs/guide/privacy-and-storage.md), [deployment](docs/guide/deployment.md)
+  [privacy and storage](docs/guide/privacy-and-storage.md), [deployment](docs/guide/deployment.md),
+  [interface language and audio](docs/guide/interface-language-and-audio.md)
 - [Technology stack and project structure](docs/guide/project-structure.md),
   [testing and performance](docs/guide/testing-and-performance.md), [contributing](docs/guide/contributing.md)
 - [Architecture overview](docs/ARCHITECTURE.md): how it works, security, lessons learned
@@ -108,12 +113,11 @@ Released under the [MIT License](LICENSE).
 None of these is implemented yet. They are listed in a suggested order of priority.
 
 **Quality and accessibility**
-- [ ] Run `e2e:screens` in CI and extend it to the upload screens (CI currently runs only `npm run e2e`).
+- [ ] Extend `e2e:screens` to the upload screens (CI already runs it after `npm run e2e`).
 - [ ] Turn on the stricter React-hooks rules of `eslint-plugin-react-hooks` 7 (`refs`, `set-state-in-effect`,
       `purity`) in a dedicated change.
 - [ ] Automated verification of the Anki export against a real Anki import.
 
 **Product**
-- [ ] Interface translation (the UI is currently Arabic/RTL only).
 - [ ] Grammar reader for more languages (French, Spanish, Italian, Dutch, …); German is done.
 - [ ] Optional offline German dictionary built from Wiktionary data (no per-click request).

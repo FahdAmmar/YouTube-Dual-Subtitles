@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { Play, Pause, FastForward, Rewind, Maximize, Minimize, RotateCcw, SkipBack, SkipForward, Volume2, Volume1, Repeat, Mic, AlertCircle, Star } from 'lucide-react'
+import { Play, Pause, FastForward, Rewind, Maximize, Minimize, RotateCcw, SkipBack, SkipForward, Volume2, Volume1, VolumeX, Repeat, AlertCircle, Star } from 'lucide-react'
 import { YouTubePlayerView } from './YouTubePlayerView'
 import { VimeoPlayerView } from './VimeoPlayerView'
 import { LocalVideoPlayerView } from './LocalVideoPlayerView'
@@ -19,7 +19,6 @@ import { DOUBLE_TAP_SEEK_SECONDS } from '@/lib/utils/touchGestures'
 import { VideoGestureLayer } from './VideoGestureLayer'
 import { useFocusRetention } from '@/hooks/useFocusRetention'
 import { useSceneRepeat } from '@/hooks/useSceneRepeat'
-import { useShadowingMode } from '@/hooks/useShadowingMode'
 import type { UseVideoPlayerResult } from '@/hooks/useVideoPlayer'
 import { MIN_PLAYBACK_RATE, MAX_PLAYBACK_RATE } from '@/hooks/useYouTubePlayer'
 import { formatPlaybackRate } from '@/lib/utils/formatPlaybackRate'
@@ -27,6 +26,8 @@ import type { SubtitleTrackState, WordSelection } from '@/types/subtitle.types'
 import type { ViewMode } from '@/types/theme.types'
 import type { PairedSlice } from '@/lib/subtitles/pairCues'
 import { YT_PLAYER_STATE } from '@/types/youtube.types'
+import { VOLUME_STEP, clampVolume } from '@/lib/audio/audioState'
+import { useI18n } from '@/hooks/useI18n'
 
 interface VideoStageProps {
   player: UseVideoPlayerResult
@@ -76,6 +77,7 @@ export function VideoStage({
   onViewModeChange,
   isCompact = false,
 }: VideoStageProps) {
+  const { t } = useI18n()
   const stageRef = useRef<HTMLDivElement>(null)
   const { layout, setLineOffset, cyclePlacement } = useSubtitleLayout()
   const [selectedWord, setSelectedWord] = useState<WordSelection | null>(null)
@@ -117,7 +119,6 @@ export function VideoStage({
     isPlaying,
   )
 
-  const { isEnabled: isShadowingEnabled, toggle: toggleShadowing } = useShadowingMode(player, slices, isPlaying)
 
   // يعرض تغذية راجعة لحظية (وميض أيقونة) لمدة قصيرة ثم يُخفيها تلقائياً؛
   // يُعيد ضبط المؤقّت في كل استدعاء حتى تبقى الأيقونة ظاهرة عند الضغط
@@ -133,12 +134,12 @@ export function VideoStage({
     const p = playerRef.current
     if (isPlaying) {
       p.pause()
-      showShortcutFeedback('إيقاف مؤقت', <Pause size={20} aria-hidden="true" />)
+      showShortcutFeedback(t('common.pause'), <Pause size={20} aria-hidden="true" />)
     } else {
       p.play()
-      showShortcutFeedback('تشغيل', <Play size={20} aria-hidden="true" />)
+      showShortcutFeedback(t('common.play'), <Play size={20} aria-hidden="true" />)
     }
-  }, [isPlaying, showShortcutFeedback])
+  }, [isPlaying, showShortcutFeedback, t])
 
   const handleSpeedUp = useCallback(() => {
     const p = playerRef.current
@@ -163,10 +164,10 @@ export function VideoStage({
   const handleToggleFullscreenShortcut = useCallback(() => {
     toggleFullscreen()
     showShortcutFeedback(
-      isFullscreen ? 'خروج من ملء الشاشة' : 'ملء الشاشة',
+      isFullscreen ? t('video.feedback.exitFullscreen') : t('video.fullscreen'),
       isFullscreen ? <Minimize size={20} aria-hidden="true" /> : <Maximize size={20} aria-hidden="true" />,
     )
-  }, [toggleFullscreen, isFullscreen, showShortcutFeedback])
+  }, [toggleFullscreen, isFullscreen, showShortcutFeedback, t])
 
   const handleResetSpeed = useCallback(() => {
     playerRef.current.setPlaybackRate(1)
@@ -179,11 +180,11 @@ export function VideoStage({
       const upperBound = p.duration > 0 ? p.duration : Number.POSITIVE_INFINITY
       p.seekTo(Math.min(upperBound, Math.max(0, p.getCurrentTime() + direction * DOUBLE_TAP_SEEK_SECONDS)))
       showShortcutFeedback(
-        `${direction > 0 ? '+' : '−'}${DOUBLE_TAP_SEEK_SECONDS} ث`,
+        t('video.feedback.seek', { sign: direction > 0 ? '+' : '−', seconds: DOUBLE_TAP_SEEK_SECONDS }),
         direction > 0 ? <FastForward size={20} aria-hidden="true" /> : <Rewind size={20} aria-hidden="true" />,
       )
     },
-    [showShortcutFeedback],
+    [showShortcutFeedback, t],
   )
 
   const handlePrevScene = useCallback(() => {
@@ -194,9 +195,9 @@ export function VideoStage({
     const targetIndex = currentIndex > 0 ? currentIndex - 1 : 0
     if (currentSlices[targetIndex]) {
       p.seekTo(currentSlices[targetIndex].start)
-      showShortcutFeedback(`المقطع ${targetIndex + 1}`, <SkipBack size={20} aria-hidden="true" />)
+      showShortcutFeedback(t('video.feedback.segment', { number: targetIndex + 1 }), <SkipBack size={20} aria-hidden="true" />)
     }
-  }, [showShortcutFeedback])
+  }, [showShortcutFeedback, t])
 
   const handleNextScene = useCallback(() => {
     const p = playerRef.current
@@ -206,58 +207,59 @@ export function VideoStage({
     const targetIndex = currentIndex < currentSlices.length - 1 ? currentIndex + 1 : currentSlices.length - 1
     if (currentSlices[targetIndex]) {
       p.seekTo(currentSlices[targetIndex].start)
-      showShortcutFeedback(`المقطع ${targetIndex + 1}`, <SkipForward size={20} aria-hidden="true" />)
+      showShortcutFeedback(t('video.feedback.segment', { number: targetIndex + 1 }), <SkipForward size={20} aria-hidden="true" />)
     }
-  }, [showShortcutFeedback])
+  }, [showShortcutFeedback, t])
 
-  const VOLUME_STEP = 10
   const handleVolumeUp = useCallback(() => {
     const p = playerRef.current
-    const newVolume = Math.min(100, p.getVolume() + VOLUME_STEP)
+    const newVolume = clampVolume(p.getVolume() + VOLUME_STEP)
     p.setVolume(newVolume)
     showShortcutFeedback(`${newVolume}%`, <Volume2 size={20} aria-hidden="true" />)
   }, [showShortcutFeedback])
 
   const handleVolumeDown = useCallback(() => {
     const p = playerRef.current
-    const newVolume = Math.max(0, p.getVolume() - VOLUME_STEP)
+    const newVolume = clampVolume(p.getVolume() - VOLUME_STEP)
     p.setVolume(newVolume)
     showShortcutFeedback(`${newVolume}%`, <Volume1 size={20} aria-hidden="true" />)
   }, [showShortcutFeedback])
+
+  // Shortcut "m": mute or unmute, and say which one happened
+  const handleToggleMute = useCallback(() => {
+    const p = playerRef.current
+    const willMute = !p.audio.isMuted
+    p.toggleMute()
+    showShortcutFeedback(
+      willMute ? t('video.feedback.muted') : t('video.feedback.unmuted'),
+      willMute ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />,
+    )
+  }, [showShortcutFeedback, t])
 
   // اختصار "0": إعادة تشغيل المقطع الحالي من بدايته (مرة واحدة، بلا تكرار)
   const handleRestartScene = useCallback(() => {
     const scene = findCurrentScene()
     if (!scene) {
-      showShortcutFeedback('لا يوجد مقطع', <AlertCircle size={20} aria-hidden="true" />)
+      showShortcutFeedback(t('video.feedback.noSegment'), <AlertCircle size={20} aria-hidden="true" />)
       return
     }
     restartScene(scene)
-    showShortcutFeedback('إعادة من البداية', <RotateCcw size={20} aria-hidden="true" />)
-  }, [findCurrentScene, restartScene, showShortcutFeedback])
+    showShortcutFeedback(t('video.feedback.restart'), <RotateCcw size={20} aria-hidden="true" />)
+  }, [findCurrentScene, restartScene, showShortcutFeedback, t])
 
   // اختصارات "1"/"2"/"3": تكرار المقطع الحالي 2/3/4 مرات على التوالي
   const handleRepeatScene = useCallback(
     (totalLoops: number) => {
       const scene = findCurrentScene()
       if (!scene) {
-        showShortcutFeedback('لا يوجد مقطع', <AlertCircle size={20} aria-hidden="true" />)
+        showShortcutFeedback(t('video.feedback.noSegment'), <AlertCircle size={20} aria-hidden="true" />)
         return
       }
       repeatScene(scene, totalLoops)
-      showShortcutFeedback(`تكرار ${totalLoops}×`, <Repeat size={20} aria-hidden="true" />)
+      showShortcutFeedback(t('video.feedback.repeat', { count: totalLoops }), <Repeat size={20} aria-hidden="true" />)
     },
-    [findCurrentScene, repeatScene, showShortcutFeedback],
+    [findCurrentScene, repeatScene, showShortcutFeedback, t],
   )
-
-  // اختصار "s": تفعيل/إيقاف وضع التظليل (توقّف تلقائي بعد كل مقطع للتدرّب على النطق)
-  const handleToggleShadowing = useCallback(() => {
-    toggleShadowing()
-    showShortcutFeedback(
-      isShadowingEnabled ? 'إيقاف وضع التظليل' : 'تفعيل وضع التظليل',
-      <Mic size={20} aria-hidden="true" />,
-    )
-  }, [toggleShadowing, isShadowingEnabled, showShortcutFeedback])
 
   useMediaSession({
     enabled: player.isReady,
@@ -279,10 +281,10 @@ export function VideoStage({
     const added = onToggleActiveBookmark()
     if (added === null) return
     showShortcutFeedback(
-      added ? 'أُضيفت الجملة إلى المفضلة' : 'أُزيلت الجملة من المفضلة',
+      added ? t('video.feedback.bookmarkAdded') : t('video.feedback.bookmarkRemoved'),
       <Star size={20} aria-hidden="true" />,
     )
-  }, [onToggleActiveBookmark, showShortcutFeedback])
+  }, [onToggleActiveBookmark, showShortcutFeedback, t])
 
   useKeyboardShortcuts(player.isReady, {
     onTogglePlayPause: handleTogglePlayPause,
@@ -294,11 +296,11 @@ export function VideoStage({
     onNextScene: handleNextScene,
     onVolumeUp: handleVolumeUp,
     onVolumeDown: handleVolumeDown,
+    onToggleMute: handleToggleMute,
     onRestartScene: handleRestartScene,
     onRepeatScene: handleRepeatScene,
     onShowHelp: onOpenShortcutsHelp,
     onFocusSearch,
-    onToggleShadowing: handleToggleShadowing,
     onToggleTranslationReveal: onToggleReveal,
     onToggleBookmark: handleToggleBookmark,
     onToggleReadingMode,
@@ -316,6 +318,7 @@ export function VideoStage({
           containerId={player.renderTarget.containerId}
           isReady={player.isReady}
           loadError={player.loadError}
+          loadErrorCode={player.loadErrorCode ?? null}
         />
       ) : player.renderTarget.type === 'vimeo' ? (
         <VimeoPlayerView
@@ -359,16 +362,6 @@ export function VideoStage({
                 />
               }
             />
-          )}
-
-          {/* شارة تذكيرية بأن وضع التظليل مفعَّل — تبقى ظاهرة طوال الوضع
-              (بخلاف تغذية شريط الاختصارات الراجعة اللحظية أعلاه) لأن أثره
-              يمتد لكل مقطع لاحق في الفيديو، لا لحظة واحدة عابرة */}
-          {isShadowingEnabled && (
-            <div className="pointer-events-none absolute inset-s-3 top-14 z-10 flex items-center gap-1.5 rounded-md bg-black/75 px-2.5 py-1 font-mono text-xs text-white shadow-elevated backdrop-blur-xs">
-              <Mic size={12} className="text-console" aria-hidden="true" />
-              <span>وضع التظليل</span>
-            </div>
           )}
 
           {/* مؤشر تكرار المشهد النشط — يبقى ظاهراً طوال فترة التكرار
@@ -421,17 +414,15 @@ export function VideoStage({
               onSeek={player.seekTo}
               onToggleMute={player.toggleMute}
               onSetVolume={player.setVolume}
-              initialAudioState={player.getInitialAudioState()}
+              audio={player.audio}
               isFullscreen={isFullscreen}
               onToggleFullscreen={toggleFullscreen}
               playbackRate={player.playbackRate}
               onSetPlaybackRate={player.setPlaybackRate}
               qualityLevels={player.qualityLevels}
               currentQuality={player.currentQuality}
-              segmentStartTimes={segmentStartTimes}
-              isShadowingEnabled={isShadowingEnabled}
-              onToggleShadowing={handleToggleShadowing}
-              onTogglePictureInPicture={pictureInPicture.isSupported ? pictureInPicture.toggle : undefined}
+               segmentStartTimes={segmentStartTimes}
+               onTogglePictureInPicture={pictureInPicture.isSupported ? pictureInPicture.toggle : undefined}
               isPictureInPictureActive={pictureInPicture.isActive}
             />
           </div>

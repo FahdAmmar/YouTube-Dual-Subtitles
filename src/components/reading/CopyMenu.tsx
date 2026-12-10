@@ -2,18 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import { Copy } from 'lucide-react'
 import { IconButton } from '@/components/ui/IconButton'
 import type { CopyScope } from '@/lib/subtitles/formatTranscript'
+import { useI18n } from '@/hooks/useI18n'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
 interface CopyMenuProps {
   onCopy: (scope: CopyScope) => void
 }
 
-const OPTIONS: { scope: CopyScope; label: string }[] = [
-  { scope: 'both', label: 'نسخ النص كاملاً (اللغتان)' },
-  { scope: 'source', label: 'نسخ لغة الأصل فقط' },
-  { scope: 'translation', label: 'نسخ الترجمة فقط' },
+const OPTIONS: { scope: CopyScope; labelKey: MessageKey }[] = [
+  { scope: 'both', labelKey: 'reading.copy.both' },
+  { scope: 'source', labelKey: 'reading.copy.source' },
+  { scope: 'translation', labelKey: 'reading.copy.translation' },
 ]
 
 export function CopyMenu({ onCopy }: CopyMenuProps) {
+  const { t } = useI18n()
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -37,7 +40,7 @@ export function CopyMenu({ onCopy }: CopyMenuProps) {
   return (
     <div ref={containerRef} className="relative">
       <IconButton
-        aria-label="نسخ النص"
+        aria-label={t('reading.copy.label')}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((previous) => !previous)}
@@ -51,7 +54,7 @@ export function CopyMenu({ onCopy }: CopyMenuProps) {
           role="menu"
           className="absolute inset-e-0 top-full z-10 mt-1 w-56 rounded-md border border-border bg-surface-elevated p-1 shadow-elevated"
         >
-          {OPTIONS.map(({ scope, label }) => (
+          {OPTIONS.map(({ scope, labelKey }) => (
             <button
               key={scope}
               type="button"
@@ -62,7 +65,7 @@ export function CopyMenu({ onCopy }: CopyMenuProps) {
               }}
               className="block w-full rounded-sm px-3 py-2 text-start text-sm text-text-primary transition-colors hover:bg-border/40 focus-visible:bg-border/40 focus-visible:outline-hidden"
             >
-              {label}
+              {t(labelKey)}
             </button>
           ))}
         </div>

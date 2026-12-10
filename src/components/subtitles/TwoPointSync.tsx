@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils/cn'
 import { computeTwoPointSync, MIN_ANCHOR_GAP_SECONDS, type TwoPointSyncResult } from '@/lib/subtitles/twoPointSync'
 import { formatClock } from '@/lib/utils/formatClock'
 import type { SubtitleCue } from '@/types/subtitle.types'
+import { useI18n } from '@/hooks/useI18n'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
 interface TwoPointSyncProps {
   cues: SubtitleCue[]
@@ -18,9 +20,11 @@ interface AnchorDraft {
   videoTime: number | null
 }
 
-const ERROR_MESSAGES: Record<Extract<TwoPointSyncResult, { ok: false }>['reason'], string> = {
-  'too-close': `اختر جملتين متباعدتين (بينهما ${MIN_ANCHOR_GAP_SECONDS} ثانية على الأقل)، أفضلهما في بداية الفيديو ونهايته.`,
-  implausible: 'الوقتان لا يتوافقان مع نفس الملف. تأكد أنك ثبّتَّ الوقت عند نطق الجملة المعروضة تحديداً.',
+type TwoPointSyncFailure = Extract<TwoPointSyncResult, { ok: false }>['reason']
+
+const ERROR_KEYS: Record<TwoPointSyncFailure, MessageKey> = {
+  'too-close': 'subtitles.twoPoint.tooClose',
+  implausible: 'subtitles.twoPoint.implausible',
 }
 
 const formatTime = (seconds: number) => `${formatClock(seconds)}.${Math.floor((seconds % 1) * 10)}`
@@ -30,12 +34,13 @@ const formatTime = (seconds: number) => `${formatClock(seconds)}.${Math.floor((s
  * constant shift cannot fix: match one line near the start and one near the end.
  */
 export function TwoPointSync({ cues, getCurrentTime, onSeek, onApply }: TwoPointSyncProps) {
+  const { t } = useI18n()
   const [isOpen, setIsOpen] = useState(false)
   const [anchors, setAnchors] = useState<[AnchorDraft, AnchorDraft]>(() => [
     { cueNumber: '1', videoTime: null },
     { cueNumber: String(cues.length), videoTime: null },
   ])
-  const [message, setMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null)
+  const [message, setMessage] = useState<{ kind: 'error'; reason: TwoPointSyncFailure } | { kind: 'success' } | null>(null)
 
   function updateAnchor(index: 0 | 1, patch: Partial<AnchorDraft>) {
     setMessage(null)
@@ -62,11 +67,11 @@ export function TwoPointSync({ cues, getCurrentTime, onSeek, onApply }: TwoPoint
       { cueTime: secondCue.start, videoTime: anchors[1].videoTime },
     )
     if (!result.ok) {
-      setMessage({ kind: 'error', text: ERROR_MESSAGES[result.reason] })
+      setMessage({ kind: 'error', reason: result.reason })
       return
     }
     onApply(result.scale, result.offset)
-    setMessage({ kind: 'success', text: 'تمت المزامنة وحُفظت للملف.' })
+    setMessage({ kind: 'success' })
     setIsOpen(false)
   }
 
@@ -79,20 +84,20 @@ export function TwoPointSync({ cues, getCurrentTime, onSeek, onApply }: TwoPoint
         className="flex w-fit items-center gap-1.5 rounded-sm px-1 py-1 text-xs text-text-muted transition-colors hover:text-console focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
       >
         <Ruler size={12} aria-hidden="true" />
-        مزامنة بنقطتين (للترجمة التي تتأخر تدريجياً)
+        {t('subtitles.twoPoint.toggle')}
         <ChevronDown size={12} aria-hidden="true" className={cn('transition-transform', isOpen && 'rotate-180')} />
       </button>
 
       {message?.kind === 'success' && (
         <p role="status" className="text-xs text-success">
-          {message.text}
+          {t('subtitles.twoPoint.success')}
         </p>
       )}
 
       {isOpen && (
         <div className="flex flex-col gap-3 rounded-md border border-border bg-bg p-3">
           <p className="text-xs leading-relaxed text-text-secondary">
-            لكل نقطة: اختر رقم جملة، واذهب إليها في الفيديو، ثم أوقف الفيديو تماماً عند نطقها وثبّت الوقت.
+            {t('subtitles.twoPoint.instructions')}
           </p>
 
           {([0, 1] as const).map((index) => {
@@ -101,13 +106,13 @@ export function TwoPointSync({ cues, getCurrentTime, onSeek, onApply }: TwoPoint
             return (
               <div key={index} className="flex flex-col gap-1.5 border-t border-border pt-2 first:border-0 first:pt-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-text-primary">النقطة {index + 1}</span>
+                  <span className="text-xs font-medium text-text-primary">{t('subtitles.twoPoint.point', { number: index + 1 })}</span>
                   <input
                     type="number"
                     min={1}
                     max={cues.length}
                     value={anchor.cueNumber}
-                    aria-label={`رقم الجملة للنقطة ${index + 1}`}
+                    aria-label={t('subtitles.twoPoint.cueNumber', { number: index + 1 })}
                     onChange={(event) => updateAnchor(index, { cueNumber: event.target.value, videoTime: null })}
                     className="w-20 rounded-sm border border-border bg-surface-elevated px-2 py-1 font-mono text-xs text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
                     dir="ltr"
@@ -118,7 +123,7 @@ export function TwoPointSync({ cues, getCurrentTime, onSeek, onApply }: TwoPoint
                 </div>
 
                 <p className="line-clamp-2 min-h-8 text-xs text-text-secondary" dir="auto">
-                  {cue ? cue.text : 'رقم غير صالح'}
+                  {cue ? cue.text : t('subtitles.twoPoint.invalidNumber')}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -128,7 +133,7 @@ export function TwoPointSync({ cues, getCurrentTime, onSeek, onApply }: TwoPoint
                     onClick={() => cue && onSeek(cue.start)}
                     className="rounded-sm border border-border px-2 py-1 text-xs text-text-secondary transition-colors hover:text-text-primary disabled:opacity-45 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
                   >
-                    اذهب إلى الجملة
+                    {t('subtitles.twoPoint.goToCue')}
                   </button>
                   <button
                     type="button"
@@ -137,7 +142,7 @@ export function TwoPointSync({ cues, getCurrentTime, onSeek, onApply }: TwoPoint
                     className="flex items-center gap-1 rounded-sm border border-console/60 px-2 py-1 text-xs text-console transition-colors hover:bg-console/10 disabled:opacity-45 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
                   >
                     <Crosshair size={11} aria-hidden="true" />
-                    ثبّت وقت الفيديو الحالي
+                    {t('subtitles.twoPoint.captureTime')}
                   </button>
                   {anchor.videoTime !== null && (
                     <span className="font-mono text-xs text-success" dir="ltr">
@@ -151,7 +156,7 @@ export function TwoPointSync({ cues, getCurrentTime, onSeek, onApply }: TwoPoint
 
           {message?.kind === 'error' && (
             <p role="alert" className="text-xs text-error">
-              {message.text}
+              {t(ERROR_KEYS[message.reason], { seconds: MIN_ANCHOR_GAP_SECONDS })}
             </p>
           )}
 
@@ -161,7 +166,7 @@ export function TwoPointSync({ cues, getCurrentTime, onSeek, onApply }: TwoPoint
             onClick={apply}
             className="rounded-md bg-console px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-console-hover disabled:opacity-45 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
           >
-            طبّق المزامنة
+            {t('subtitles.twoPoint.apply')}
           </button>
         </div>
       )}

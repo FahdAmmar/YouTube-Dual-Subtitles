@@ -1,3 +1,4 @@
+import type { MessageKey } from '@/lib/i18n/runtime'
 /**
  * الأنواع الأساسية المتعلقة بملفات الترجمة (Subtitles)
  * هذا الملف هو مصدر الحقيقة الوحيد (Single Source of Truth) لبنية بيانات
@@ -42,6 +43,8 @@ export interface SubtitleTrackState {
   status: 'empty' | 'parsing' | 'ready' | 'error'
   /** رسالة الخطأ إن وُجدت (لعرضها للمستخدم بشكل واضح) */
   errorMessage: string | null
+  /** Lets the message follow a change of the interface language; `errorMessage` is its text when it was created */
+  errorKey?: MessageKey | null
   /**
    * إزاحة زمنية يدوية بالثواني (موجبة = تأخير ظهور الترجمة، سالبة = تقديمها)
    * تُستخدم لمعالجة عدم تطابق توقيت ملف الترجمة مع نسخة الفيديو المحددة

@@ -3,6 +3,10 @@ import { safePlayerCall } from '@/lib/utils/safePlayerCall'
 import { MIN_PLAYBACK_RATE, MAX_PLAYBACK_RATE } from './useYouTubePlayer'
 import { YT_PLAYER_STATE } from '@/types/youtube.types'
 import type { YouTubePlayerState } from '@/types/youtube.types'
+import { useAudioControls, type AudioControlState } from './useAudioControls'
+import { createMediaElementDriver } from '@/lib/audio/audioDrivers'
+import { useI18n } from './useI18n'
+import { resolveMessage, type LocalizedMessage } from '@/lib/i18n/localizedMessage'
 
 export interface UseLocalVideoPlayerResult {
   /** مرجع عنصر <video> الفعلي — يجب ربطه بعنصر <video> في الشجرة كي يعمل هذا الـ Hook */
@@ -19,22 +23,22 @@ export interface UseLocalVideoPlayerResult {
   playbackRate: number
   setPlaybackRate: (rate: number) => void
   getCurrentTime: () => number
-  getInitialAudioState: () => { isMuted: boolean; volume: number }
+  audio: AudioControlState
   getVolume: () => number
 }
 
 /** ترجمة رمز خطأ عنصر <video> القياسي إلى رسالة عربية مفهومة للمستخدم */
-function describeMediaError(error: MediaError | null): string {
-  if (!error) return 'تعذّر تشغيل هذا الملف'
+function describeMediaError(error: MediaError | null): LocalizedMessage {
+  if (!error) return { key: 'video.error.local.generic' }
   switch (error.code) {
     case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
-      return 'صيغة هذا الملف غير مدعومة في متصفحك — جرّب تحويله إلى MP4 أو WebM'
+      return { key: 'video.error.local.unsupported' }
     case MediaError.MEDIA_ERR_DECODE:
-      return 'تعذّر فك ترميز هذا الملف — قد يكون تالفاً'
+      return { key: 'video.error.local.decode' }
     case MediaError.MEDIA_ERR_NETWORK:
-      return 'حدث خطأ أثناء قراءة الملف'
+      return { key: 'video.error.local.network' }
     default:
-      return 'تعذّر تشغيل هذا الملف'
+      return { key: 'video.error.local.generic' }
   }
 }
 
@@ -51,13 +55,18 @@ function describeMediaError(error: MediaError | null): string {
  * فيها كل تقنية تختلف جوهرياً (iframe يوتيوب مقابل عنصر <video> مباشر)
  */
 export function useLocalVideoPlayer(objectUrl: string | null): UseLocalVideoPlayerResult {
+  const { t } = useI18n()
   const videoRef = useRef<HTMLVideoElement>(null)
 
   const [duration, setDuration] = useState(0)
   const [playerState, setPlayerState] = useState<YouTubePlayerState>(YT_PLAYER_STATE.UNSTARTED)
   const [isReady, setIsReady] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<LocalizedMessage | null>(null)
   const [playbackRate, setPlaybackRateState] = useState(1)
+
+  // Volume and mute are the shared audio controls; this hook only says how to reach the <video> element
+  const getAudioDriver = useCallback(() => (videoRef.current ? createMediaElementDriver(videoRef.current) : null), [])
+  const { audio, setVolume, toggleMute, getVolume, syncWithPlayer } = useAudioControls(getAudioDriver)
 
   useEffect(() => {
     const video = videoRef.current
@@ -66,6 +75,8 @@ export function useLocalVideoPlayer(objectUrl: string | null): UseLocalVideoPlay
     setIsReady(false)
     setLoadError(null)
     setPlaybackRateState(1)
+    // Put the saved volume on this video, then show what the element reports
+    void syncWithPlayer({ applyPreference: true })
 
     function handleLoadedMetadata() {
       setDuration(safePlayerCall(() => video!.duration || 0, 0))
@@ -85,12 +96,17 @@ export function useLocalVideoPlayer(objectUrl: string | null): UseLocalVideoPlay
     function handleError() {
       setLoadError(describeMediaError(video!.error))
     }
+    // Fired by every change of volume or mute, whoever made it (the slider, the keys, picture-in-picture)
+    function handleVolumeChange() {
+      void syncWithPlayer()
+    }
 
     video.addEventListener('loadedmetadata', handleLoadedMetadata)
     video.addEventListener('play', handlePlay)
     video.addEventListener('pause', handlePause)
     video.addEventListener('ended', handleEnded)
     video.addEventListener('error', handleError)
+    video.addEventListener('volumechange', handleVolumeChange)
 
     return () => {
       video.removeEventListener('loadedmetadata', handleLoadedMetadata)
@@ -98,8 +114,9 @@ export function useLocalVideoPlayer(objectUrl: string | null): UseLocalVideoPlay
       video.removeEventListener('pause', handlePause)
       video.removeEventListener('ended', handleEnded)
       video.removeEventListener('error', handleError)
+      video.removeEventListener('volumechange', handleVolumeChange)
     }
-  }, [objectUrl])
+  }, [objectUrl, syncWithPlayer])
 
   const getCurrentTime = useCallback(() => safePlayerCall(() => videoRef.current?.currentTime ?? 0, 0), [])
 
@@ -131,38 +148,6 @@ export function useLocalVideoPlayer(objectUrl: string | null): UseLocalVideoPlay
     }, undefined)
   }, [])
 
-  const toggleMute = useCallback(() => {
-    const video = videoRef.current
-    if (!video) return
-    safePlayerCall(() => {
-      video.muted = !video.muted
-    }, undefined)
-  }, [])
-
-  const setVolume = useCallback((volume: number) => {
-    const video = videoRef.current
-    if (!video) return
-    safePlayerCall(() => {
-      // خاصية volume في <video> نطاقها [0,1]؛ بقية التطبيق يتعامل بنطاق
-      // [0,100] (مطابقةً لاتفاقية YouTube API) — التحويل هنا فقط
-      video.volume = Math.min(Math.max(volume, 0), 100) / 100
-      if (volume > 0 && video.muted) video.muted = false
-    }, undefined)
-  }, [])
-
-  const getInitialAudioState = useCallback(() => {
-    const video = videoRef.current
-    return {
-      isMuted: safePlayerCall(() => video?.muted ?? false, false),
-      volume: safePlayerCall(() => Math.round((video?.volume ?? 1) * 100), 100),
-    }
-  }, [])
-
-  const getVolume = useCallback(() => {
-    const video = videoRef.current
-    return safePlayerCall(() => Math.round((video?.volume ?? 1) * 100), 100)
-  }, [])
-
   const setPlaybackRate = useCallback((rate: number) => {
     const clampedRate = Math.min(Math.max(rate, MIN_PLAYBACK_RATE), MAX_PLAYBACK_RATE)
     const video = videoRef.current
@@ -175,7 +160,7 @@ export function useLocalVideoPlayer(objectUrl: string | null): UseLocalVideoPlay
     duration,
     playerState,
     isReady,
-    loadError,
+    loadError: resolveMessage(t, loadError),
     play,
     pause,
     seekTo,
@@ -184,7 +169,7 @@ export function useLocalVideoPlayer(objectUrl: string | null): UseLocalVideoPlay
     playbackRate,
     setPlaybackRate,
     getCurrentTime,
-    getInitialAudioState,
+    audio,
     getVolume,
   }
 }

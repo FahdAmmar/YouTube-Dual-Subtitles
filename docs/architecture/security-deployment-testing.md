@@ -11,7 +11,7 @@
 | **Content-Security-Policy** | Added to the production build: scripts only from the app itself (the small inline theme script is allowed by hash, not by `unsafe-inline`), network requests only to the two dictionary services, embeds only from YouTube and Vimeo. A real-Chrome test fails the build on any violation. |
 | **Untrusted input everywhere** | Subtitle text is rendered through React (no raw HTML path). Exports guard against spreadsheet formulas and stray tabs/newlines. The share-URL settings are validated against strict patterns, so a crafted setting can never reach the HTML. |
 | **Stored data is validated** | Reading preferences, review state, saved sentence context, learning stats and restored backups are checked when read, and settings are merged with defaults, so a bad value falls back instead of crashing. |
-| **Privacy-friendly embeds** | YouTube plays through `youtube-nocookie.com`. |
+| **Embeds** | YouTube plays through the official IFrame Player API on `www.youtube.com`. The page must send a Referer (`strict-origin-when-cross-origin`); `no-referrer` makes YouTube refuse playback with error 153. |
 | **Dependencies** | `npm audit --omit=dev`: **0 vulnerabilities**. The 9 remaining advisories are all in development tools (Vite, Vitest, Puppeteer and their dependencies), none in what ships; they were not touched by the Tailwind/ESLint upgrade, which removed the three that came from Tailwind 3 (`tailwindcss`, `postcss-nested`, `postcss-selector-parser`). |
 
 > Only load subtitle files you have the right to use. This tool does not distribute any content.
@@ -64,4 +64,4 @@ The real-browser check runs against the **production build** and verifies, among
 npm run typecheck && npm run lint && npm test && npm run build && npm run e2e
 ```
 
-CI (`.github/workflows/ci.yml`) runs exactly that on every push and pull request. `npm run e2e:screens` adds home, settings and vocabulary screens to the real-Chrome checks; it is run by hand for now.
+CI (`.github/workflows/ci.yml`) runs exactly that on every push and pull request. `npm run e2e:screens` adds home, settings and vocabulary screens to the real-Chrome checks; CI runs it right after `npm run e2e`.

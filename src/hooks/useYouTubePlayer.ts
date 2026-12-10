@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadYouTubeIframeAPI } from '@/lib/youtube/loadYouTubeIframeAPI'
+import { describeYouTubeError } from '@/lib/youtube/youtubeErrors'
 import { safePlayerCall } from '@/lib/utils/safePlayerCall'
 import { YT_PLAYER_STATE } from '@/types/youtube.types'
 import type { YouTubePlayerInstance, YouTubePlayerState } from '@/types/youtube.types'
+import { useAudioControls, type AudioControlState } from './useAudioControls'
+import { createYouTubeDriver } from '@/lib/audio/audioDrivers'
+import { useI18n } from './useI18n'
+import { resolveMessage, type LocalizedMessage } from '@/lib/i18n/localizedMessage'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
 // نطاق سرعة التشغيل المدعوم — يطابق المجموعة القياسية التي يدعمها يوتيوب
 // فعلياً (0.25× إلى 2×)، ويتوافق تماماً مع خطوات ±0.5 المطلوبة من لوحة
@@ -20,6 +26,8 @@ export interface UseYouTubePlayerResult {
   playerState: YouTubePlayerState
   isReady: boolean
   loadError: string | null
+  /** The code YouTube reported with the error (see describeYouTubeError); null for failures that have none */
+  loadErrorCode: number | null
   /** عنوان الفيديو كما يُرسله يوتيوب — يُستخدم في عرض سجل المشاهدات فقط، فارغ حتى onReady */
   videoTitle: string | null
   play: () => void
@@ -37,7 +45,7 @@ export interface UseYouTubePlayerResult {
    */
   getCurrentTime: () => number
   /** قراءة فورية لحالة الصوت الحالية */
-  getInitialAudioState: () => { isMuted: boolean; volume: number }
+  audio: AudioControlState
   /** قراءة فورية لمستوى الصوت الحالي */
   getVolume: () => number
   /** مستويات الجودة المتاحة من يوتيوب لهذا الفيديو */
@@ -46,6 +54,14 @@ export interface UseYouTubePlayerResult {
   currentQuality: string
   /** ضبط مستوى الجودة المفضل */
   setQuality: (quality: string) => void
+}
+
+/**
+ * Development diagnostics only. A page's Referrer-Policy normally comes from a response header, which scripts cannot
+ * read, so this reports the one place scripts can see: a <meta name="referrer"> tag (the app sets none).
+ */
+function referrerMeta(): string {
+  return document.querySelector('meta[name="referrer"]')?.getAttribute('content') ?? '(no meta tag)'
 }
 
 /**
@@ -66,6 +82,7 @@ export interface UseYouTubePlayerResult {
  * كل وظيفة تحكم كانت يوتيوب توفرها افتراضياً (انظر VideoControlBar)
  */
 export function useYouTubePlayer(videoId: string | null): UseYouTubePlayerResult {
+  const { t } = useI18n()
   // A lazy initial state runs once; `useRef(expression)` would build a random id on every render and drop it
   const [containerId] = useState(() => `yt-player-${Math.random().toString(36).slice(2)}`)
   const playerRef = useRef<YouTubePlayerInstance | null>(null)
@@ -73,79 +90,136 @@ export function useYouTubePlayer(videoId: string | null): UseYouTubePlayerResult
   const [duration, setDuration] = useState(0)
   const [playerState, setPlayerState] = useState<YouTubePlayerState>(YT_PLAYER_STATE.UNSTARTED)
   const [isReady, setIsReady] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  // The message and the original provider code travel together, so one reset clears both
+  const [loadFailure, setLoadFailure] = useState<{ message: LocalizedMessage; code: number | null } | null>(null)
   const [videoTitle, setVideoTitle] = useState<string | null>(null)
   const [playbackRate, setPlaybackRateState] = useState(1)
   const [qualityLevels, setQualityLevels] = useState<string[]>([])
   const [currentQuality, setCurrentQuality] = useState<string>('auto')
   const consecutiveErrors = useRef(0)
 
+  // Volume and mute are the shared audio controls; this hook only says how to reach the YouTube player
+  const getAudioDriver = useCallback(() => (playerRef.current ? createYouTubeDriver(playerRef.current) : null), [])
+  const { audio, setVolume, toggleMute, getVolume, syncWithPlayer } = useAudioControls(getAudioDriver)
+
   useEffect(() => {
     if (!videoId) return
 
     let isCancelled = false
+    // The element the API replaces with its <iframe>. It is a child this effect creates, never the element React
+    // rendered: destroy() removes the iframe together with the element it replaced, which would leave a later
+    // player (another video, a remount) with nothing to attach to.
+    let playerHost: HTMLElement | null = null
     setIsReady(false)
-    setLoadError(null)
+    setLoadFailure(null)
     setVideoTitle(null)
     // إعادة الضبط لسرعة التشغيل الطبيعية عند تحميل فيديو جديد — سلوك
     // متوقَّع (مطابق لسلوك يوتيوب نفسه ومعظم مشغّلات الفيديو الأخرى) بدل
     // توريث سرعة كانت مضبوطة للفيديو السابق
     setPlaybackRateState(1)
 
-    loadYouTubeIframeAPI()
-      .then(() => {
-        if (isCancelled || !window.YT) return
+    const fail = (messageKey: MessageKey, code: number | null = null) => {
+      setLoadFailure({ message: { key: messageKey }, code })
+    }
 
-        playerRef.current = new window.YT.Player(containerId, {
-          videoId,
-          // youtube-nocookie.com: وضع الخصوصية المعزز من يوتيوب نفسها —
-          // لا يضع ملفات تعريف ارتباط لأغراض التتبع إلا بعد أن يتفاعل
-          // المستخدم فعلياً مع الفيديو (تشغيل/إيقاف)
-          host: 'https://www.youtube-nocookie.com',
-          playerVars: {
-            rel: 0,
-            modestbranding: 1,
-            // إخفاء واجهة تحكم يوتيوب الافتراضية بالكامل لصالح شريط
-            // التحكم المخصص (VideoControlBar) المطابق لتصميم لوحة التحكم.
-            // كما يُخلي الساحة تماماً لاختصارات لوحة المفاتيح المخصصة
-            // (useKeyboardShortcuts: مسافة/c/x/f) دون أي تعارض مع اختصارات
-            // يوتيوب الأصلية المدمجة في الـ iframe
-            controls: 0,
-            disablekb: 1,
+    const createPlayer = (api: NonNullable<Window['YT']>) => {
+      const container = document.getElementById(containerId)
+      if (!container) throw new Error(`The player container #${containerId} is not in the page`)
+      playerHost = document.createElement('div')
+      playerHost.id = `${containerId}-player`
+      // The API copies the replaced element's attributes onto its iframe, so the host looks like the container
+      playerHost.className = container.className
+      container.appendChild(playerHost)
+
+      playerRef.current = new api.Player(playerHost.id, {
+        videoId,
+        // Only documented options: the IFrame API reference lists videoId, playerVars and events (plus size).
+        // `origin` is how the player is told which page embeds it; YouTube refuses playback (error 153) when it
+        // cannot identify the client, so the Referer must also reach it (never `Referrer-Policy: no-referrer`).
+        playerVars: {
+          origin: window.location.origin,
+          rel: 0,
+          modestbranding: 1,
+          controls: 0,
+          disablekb: 1,
+        },
+        events: {
+          onReady: (event) => {
+            if (import.meta.env.DEV) {
+              console.info('[youtube] player ready', {
+                iframeSrc: container.querySelector('iframe')?.getAttribute('src'),
+                pageOrigin: window.location.origin,
+                referrerMeta: referrerMeta(),
+              })
+            }
+            setIsReady(true)
+            setDuration(safePlayerCall(() => event.target.getDuration(), 0))
+            const levels = safePlayerCall(() => event.target.getAvailableQualityLevels(), [] as string[])
+            setQualityLevels(levels.length > 0 ? levels : DEFAULT_QUALITY_LEVELS)
+            setCurrentQuality(safePlayerCall(() => event.target.getPlaybackQuality(), 'auto'))
+            // العنوان لعرض سجل المشاهدات فقط — فشل قراءته ليس خطأً حرجاً بأي شكل
+            const title = safePlayerCall(() => event.target.getVideoData().title, '')
+            setVideoTitle(title || null)
+            // Put the saved volume on this video, then show what the player reports
+            void syncWithPlayer({ applyPreference: true })
           },
-          events: {
-              onReady: (event) => {
-              setIsReady(true)
+          onStateChange: (event) => {
+            setPlayerState(event.data)
+            // YouTube sends no volume events, so a state change is the moment to re-read it (an autoplay
+            // policy can start the video muted without telling us)
+            void syncWithPlayer()
+            if (event.data === YT_PLAYER_STATE.PLAYING) {
               setDuration(safePlayerCall(() => event.target.getDuration(), 0))
-              const levels = safePlayerCall(() => event.target.getAvailableQualityLevels(), [] as string[])
-              setQualityLevels(levels.length > 0 ? levels : DEFAULT_QUALITY_LEVELS)
               setCurrentQuality(safePlayerCall(() => event.target.getPlaybackQuality(), 'auto'))
-              // العنوان لعرض سجل المشاهدات فقط — فشل قراءته ليس خطأً حرجاً بأي شكل
-              const title = safePlayerCall(() => event.target.getVideoData().title, '')
-              setVideoTitle(title || null)
-            },
-            onStateChange: (event) => {
-              setPlayerState(event.data)
-              if (event.data === YT_PLAYER_STATE.PLAYING) {
-                setDuration(safePlayerCall(() => event.target.getDuration(), 0))
-                setCurrentQuality(safePlayerCall(() => event.target.getPlaybackQuality(), 'auto'))
-              }
-              consecutiveErrors.current = 0
-            },
-            onError: () => {
-              setLoadError('تعذّر تشغيل هذا الفيديو (قد يكون غير متاح أو مقيّداً بالتضمين)')
-            },
+            }
+            consecutiveErrors.current = 0
           },
-        })
+          onError: (event) => {
+            const { code, messageKey } = describeYouTubeError(event?.data)
+            // Development only: this names the page and the video, which a production console should not show
+            if (import.meta.env.DEV) {
+              console.warn('[youtube] player error', {
+                code,
+                videoId,
+                pageOrigin: window.location.origin,
+                protocol: window.location.protocol,
+                referrerMeta: referrerMeta(),
+              })
+            }
+            fail(messageKey, code)
+          },
+        },
       })
-      .catch(() => {
-        if (!isCancelled) setLoadError('تعذّر تحميل مشغّل يوتيوب، تحقق من اتصالك بالإنترنت')
-      })
+    }
+
+    // Two outcomes are told apart on purpose: the script not loading is about the connection, while a player that
+    // cannot be built is not, and a connection message for it would send the user to the wrong fix
+    loadYouTubeIframeAPI().then(
+      () => {
+        if (isCancelled) return
+        const api = window.YT
+        try {
+          if (!api) throw new Error('The YouTube API reported ready but window.YT is missing')
+          createPlayer(api)
+        } catch (error) {
+          if (import.meta.env.DEV) console.error('[youtube] could not build the player', error)
+          playerHost?.remove()
+          fail('video.error.youtube.init')
+        }
+      },
+      (error: unknown) => {
+        if (isCancelled) return
+        if (import.meta.env.DEV) console.error('[youtube] could not load the IFrame API', error)
+        fail('video.error.youtube.apiLoad')
+      },
+    )
 
     return () => {
       isCancelled = true
       safePlayerCall(() => playerRef.current?.destroy(), undefined)
       playerRef.current = null
+      // Normally already gone with the iframe that replaced it; this only matters when building the player failed
+      playerHost?.remove()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId])
@@ -163,40 +237,6 @@ export function useYouTubePlayer(videoId: string | null): UseYouTubePlayerResult
   // فترة من التشغيل" لا فور بدايته. safePlayerCall يضمن إرجاع آخر سلوك
   // آمن (0) بدل إسقاط التطبيق كله عند أي فشل مؤقت من هذا النوع
   const getCurrentTime = useCallback(() => safePlayerCall(() => playerRef.current?.getCurrentTime() ?? 0, 0), [])
-
-  const toggleMute = useCallback(() => {
-    const player = playerRef.current
-    if (!player) return
-    safePlayerCall(() => {
-      if (player.isMuted()) {
-        player.unMute()
-      } else {
-        player.mute()
-      }
-    }, undefined)
-  }, [])
-
-  const setVolume = useCallback((volume: number) => {
-    const player = playerRef.current
-    if (!player) return
-    safePlayerCall(() => {
-      player.setVolume(volume)
-      if (volume > 0 && player.isMuted()) player.unMute()
-    }, undefined)
-  }, [])
-
-  const getInitialAudioState = useCallback(() => {
-    const player = playerRef.current
-    return {
-      isMuted: safePlayerCall(() => player?.isMuted() ?? false, false),
-      volume: safePlayerCall(() => player?.getVolume() ?? 100, 100),
-    }
-  }, [])
-
-  const getVolume = useCallback(() => {
-    const player = playerRef.current
-    return safePlayerCall(() => player?.getVolume() ?? 100, 100)
-  }, [])
 
   const setPlaybackRate = useCallback((rate: number) => {
     const clampedRate = Math.min(Math.max(rate, MIN_PLAYBACK_RATE), MAX_PLAYBACK_RATE)
@@ -218,7 +258,8 @@ export function useYouTubePlayer(videoId: string | null): UseYouTubePlayerResult
     duration,
     playerState,
     isReady,
-    loadError,
+    loadError: resolveMessage(t, loadFailure?.message ?? null),
+    loadErrorCode: loadFailure?.code ?? null,
     videoTitle,
     play: () => safePlayerCall(() => playerRef.current?.playVideo(), undefined),
     pause: () => safePlayerCall(() => playerRef.current?.pauseVideo(), undefined),
@@ -228,7 +269,7 @@ export function useYouTubePlayer(videoId: string | null): UseYouTubePlayerResult
     playbackRate,
     setPlaybackRate,
     getCurrentTime,
-    getInitialAudioState,
+    audio,
     getVolume,
     qualityLevels,
     currentQuality,

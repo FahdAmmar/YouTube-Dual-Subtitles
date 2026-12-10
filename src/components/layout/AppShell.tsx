@@ -4,6 +4,7 @@ import { useDynamicAccentColor } from '@/hooks/useDynamicAccentColor'
 import { useSubtitleSettings } from '@/context/SubtitleSettingsContext'
 import { useThemeContext } from '@/context/ThemeContext'
 import type { VideoSource } from '@/types/video.types'
+import { useI18n } from '@/hooks/useI18n'
 
 // The watch screen (players, transcript, dictionary, virtual list) is the larger part of the app and the first
 // screen does not need it. It is fetched in the background once the browser is idle, so by the time a video is
@@ -33,6 +34,7 @@ function usePrefetchWatchScreen(isEnabled: boolean): void {
  *    can release a local file's object URL and drop all of the screen's state at once
  */
 export function AppShell() {
+  const { t } = useI18n()
   const [videoSource, setVideoSource] = useState<VideoSource | null>(null)
   // اسم ملف فيديو محلي مطلوب إعادة اختياره يدوياً (نقر مُدخل محلي في سجل
   // المشاهدات) — انظر توثيق useWatchHistory لسبب عدم إمكانية فتحه تلقائياً
@@ -72,7 +74,7 @@ export function AppShell() {
     <Suspense
       fallback={
         <div role="status" className="flex min-h-screen items-center justify-center bg-bg text-sm text-text-muted">
-          جارٍ التحميل…
+          {t('common.loading')}
         </div>
       }
     >

@@ -22,6 +22,8 @@ export const STORAGE_KEYS = {
   HIGHLIGHT_SAVED_WORDS: 'ydc:highlight-saved-words',
   REVIEW_NEW_LIMIT: 'ydc:review-new-limit',
   ONBOARDING_DISMISSED: 'ydc:onboarding-dismissed',
+  LANGUAGE: 'ydc:interface-language',
+  AUDIO: 'ydc:audio',
 } as const
 
 /**

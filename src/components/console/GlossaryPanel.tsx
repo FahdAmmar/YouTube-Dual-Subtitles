@@ -13,7 +13,12 @@ import { GlossaryReview } from './GlossaryReview'
 import { GlossaryEntryCard } from './GlossaryEntryCard'
 import { GlossaryFilterBar } from './GlossaryFilterBar'
 import { getReviewQueue } from '@/lib/utils/spacedRepetition'
-import { DEFAULT_GLOSSARY_FILTERS, filterGlossaryEntries, type GlossaryFilters } from '@/lib/utils/glossaryFilter'
+import {
+  DEFAULT_GLOSSARY_FILTERS,
+  GLOSSARY_PAGE_SIZE,
+  filterGlossaryEntries,
+  type GlossaryFilters,
+} from '@/lib/utils/glossaryFilter'
 import { DEFAULT_NEW_LIMIT, NEW_LIMIT_OPTIONS, normalizeNewLimit } from '@/lib/utils/reviewLimit'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { STORAGE_KEYS } from '@/constants/theme.constants'
@@ -23,6 +28,7 @@ import { glossaryToAnki } from '@/lib/utils/glossaryAnkiExport'
 import { DAILY_REVIEW_GOAL, getReviewCountsByDay } from '@/lib/utils/reviewStatsStore'
 import { toDayKey } from '@/lib/utils/learningStatsStore'
 import { downloadTextFile } from '@/lib/subtitles/serializeSRT'
+import { useI18n } from '@/hooks/useI18n'
 
 interface GlossaryPanelProps {
   isOpen: boolean
@@ -49,11 +55,15 @@ function exportFileName(): string {
  * المنزلقة في التطبيق
  */
 export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelProps) {
+  const { t, dir } = useI18n()
+  // The panel enters from the inline-end edge, which is the left edge in a right-to-left page
+  const hiddenX = dir === 'rtl' ? '-100%' : '100%'
   const { entries, removeEntry, restoreEntry, setNote, gradeEntry, refresh } = useGlossary()
   const currentVideoKey = useCurrentVideoKey()
   const [isReviewing, setIsReviewing] = useState(false)
   const [filters, setFilters] = useState<GlossaryFilters>(DEFAULT_GLOSSARY_FILTERS)
   const [removedEntry, setRemovedEntry] = useState<GlossaryEntry | null>(null)
+  const [shownCount, setShownCount] = useState(GLOSSARY_PAGE_SIZE)
   const [storedNewLimit, setStoredNewLimit] = useLocalStorage<number | null>(STORAGE_KEYS.REVIEW_NEW_LIMIT, DEFAULT_NEW_LIMIT)
   const newCardLimit = normalizeNewLimit(storedNewLimit)
   const dueCount = getReviewQueue(entries, Date.now(), newCardLimit).length
@@ -64,6 +74,8 @@ export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelPr
     videoKey: filters.onlyThisVideo ? currentVideoKey : null,
     now: Date.now(),
   })
+  const listedEntries = visibleEntries.slice(0, shownCount)
+  const hiddenCount = visibleEntries.length - listedEntries.length
   // Re-read on every render: grading a word re-renders the panel, which is when this changes
   const reviewsToday = getReviewCountsByDay().get(toDayKey(new Date())) ?? 0
   const dialogRef = useDialogFocusTrap(isOpen, onClose)
@@ -114,13 +126,13 @@ export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelPr
           />
           <m.div
             ref={dialogRef}
-            initial={{ x: '100%' }}
+            initial={{ x: hiddenX }}
             animate={{ x: 0 }}
-            exit={{ x: '100%' }}
+            exit={{ x: hiddenX }}
             transition={{ type: 'tween', duration: 0.22 }}
             role="dialog"
             aria-modal="true"
-            aria-label="المفردات الشخصية"
+            aria-label={t('console.glossary.title')}
             tabIndex={-1}
             className="fixed inset-y-0 inset-e-0 z-50 w-full max-w-sm p-3 outline-hidden"
           >
@@ -128,9 +140,9 @@ export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelPr
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-text-primary">
                   <BookMarked size={18} className="text-console" aria-hidden="true" />
-                  المفردات الشخصية
+                  {t('console.glossary.title')}
                 </h2>
-                <IconButton aria-label="إغلاق لوحة المفردات" onClick={onClose}>
+                <IconButton aria-label={t('console.glossary.close')} onClick={onClose}>
                   <X size={19} aria-hidden="true" />
                 </IconButton>
               </div>
@@ -157,24 +169,24 @@ export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelPr
                     {entries.length > 0 && (
                       <Select
                         id="review-new-limit"
-                        label="كلمات جديدة في كل جلسة مراجعة"
+                        label={t('console.glossary.newLimit')}
                         value={newCardLimit === null ? 'all' : String(newCardLimit)}
                         onChange={(event) => setStoredNewLimit(normalizeNewLimit(event.target.value === 'all' ? null : Number(event.target.value)))}
                         className="text-sm"
                       >
                         {NEW_LIMIT_OPTIONS.map((option) => (
                           <option key={option ?? 'all'} value={option === null ? 'all' : String(option)}>
-                            {option === null ? 'بلا حد' : option}
+                            {option === null ? t('console.glossary.noLimit') : option}
                           </option>
                         ))}
                       </Select>
                     )}
                     <Button disabled={dueCount === 0} onClick={() => setIsReviewing(true)}>
                       <GraduationCap size={15} aria-hidden="true" />
-                      {dueCount > 0 ? `مراجعة الكلمات المستحقة (${dueCount})` : 'لا توجد كلمات مستحقة للمراجعة'}
+                      {dueCount > 0 ? t('console.glossary.reviewDue', { count: dueCount }) : t('console.glossary.noneDue')}
                     </Button>
                     <p className="text-center text-xs text-text-muted" data-testid="reviews-today">
-                      مراجعات اليوم:{' '}
+                      {t('video.stats.reviews')}:{' '}
                       {/* Numbers around " / " swap places inside Arabic text unless forced left-to-right */}
                       <span dir="ltr">
                         {reviewsToday} / {DAILY_REVIEW_GOAL}
@@ -188,7 +200,7 @@ export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelPr
                       onClick={() => downloadTextFile(glossaryToCsv(entries), exportFileName())}
                     >
                       <Download size={14} aria-hidden="true" />
-                      تصدير المفردات (CSV)
+                      {t('console.glossary.exportCsv')}
                     </Button>
                     <Button
                       variant="secondary"
@@ -197,15 +209,12 @@ export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelPr
                       onClick={() => downloadTextFile(glossaryToAnki(entries), ankiFileName())}
                     >
                       <Download size={14} aria-hidden="true" />
-                      تصدير بطاقات Anki (بجُمل)
+                      {t('console.glossary.exportAnki')}
                     </Button>
                   </div>
 
                   {entries.length === 0 ? (
-                    <p className="text-sm text-text-muted">
-                      لا توجد كلمات محفوظة بعد. انقر أي كلمة في نص الترجمة أثناء المشاهدة، ثم اضغط
-                      «أضف إلى المفردات» في بطاقة تعريفها لتظهر هنا.
-                    </p>
+                    <p className="text-sm text-text-muted">{t('console.glossary.empty')}</p>
                   ) : (
                     <>
                       <GlossaryFilterBar
@@ -217,14 +226,15 @@ export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelPr
                       />
                       {visibleEntries.length === 0 ? (
                         <div className="flex flex-col items-start gap-2 text-sm text-text-muted">
-                          <p>لا توجد كلمات مطابقة</p>
+                          <p>{t('console.glossary.noMatches')}</p>
                           <Button variant="secondary" size="sm" onClick={() => setFilters(DEFAULT_GLOSSARY_FILTERS)}>
-                            مسح البحث
+                            {t('common.clearSearch')}
                           </Button>
                         </div>
                       ) : (
+                        <>
                         <ul className="flex flex-col gap-2">
-                          {visibleEntries.map((entry) => {
+                          {listedEntries.map((entry) => {
                             const context = getValidContext(entry)
                             const canJump = context !== null && context.videoKey === currentVideoKey && onSeekToTime
                             return (
@@ -245,6 +255,17 @@ export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelPr
                             )
                           })}
                         </ul>
+                        {hiddenCount > 0 && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="self-center"
+                            onClick={() => setShownCount((count) => count + GLOSSARY_PAGE_SIZE)}
+                          >
+                            {t('console.glossary.showMore', { count: hiddenCount })}
+                          </Button>
+                        )}
+                        </>
                       )}
                     </>
                   )}
@@ -255,7 +276,7 @@ export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelPr
                 {removedEntry && (
                   <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface-elevated px-3 py-2 text-sm shadow-elevated">
                     <span className="min-w-0 truncate text-text-secondary">
-                      تم حذف «<bdi className="font-semibold text-text-primary">{removedEntry.word}</bdi>»
+                      {t('console.glossary.removedPrefix')}<bdi className="font-semibold text-text-primary">{removedEntry.word}</bdi>{t('console.glossary.removedSuffix')}
                     </span>
                     <button
                       type="button"
@@ -263,7 +284,7 @@ export function GlossaryPanel({ isOpen, onClose, onSeekToTime }: GlossaryPanelPr
                       className="flex shrink-0 items-center gap-1 rounded-sm font-medium text-console hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
                     >
                       <Undo2 size={14} aria-hidden="true" />
-                      تراجع
+                      {t('common.undo')}
                     </button>
                   </div>
                 )}

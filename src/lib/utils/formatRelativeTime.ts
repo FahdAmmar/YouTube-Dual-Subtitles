@@ -1,7 +1,18 @@
+import { getLanguage, translate } from '@/lib/i18n/runtime'
+import type { InterfaceLanguage } from '@/lib/i18n/languages'
 // Intl.RelativeTimeFormat يتولى قواعد الجمع/المثنى العربية المعقدة تلقائياً
 // ("قبل يوم" مفرد، "قبل يومين" مثنى، "قبل 3 أيام" جمع) — لا حاجة لإعادة
 // تنفيذها يدوياً، ولا لأي مكتبة خارجية
-const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat('ar', { numeric: 'auto' })
+const FORMATTERS = new Map<InterfaceLanguage, Intl.RelativeTimeFormat>()
+
+function getFormatter(language: InterfaceLanguage): Intl.RelativeTimeFormat {
+  let formatter = FORMATTERS.get(language)
+  if (!formatter) {
+    formatter = new Intl.RelativeTimeFormat(language, { numeric: 'auto' })
+    FORMATTERS.set(language, formatter)
+  }
+  return formatter
+}
 
 const UNITS: { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
   { unit: 'year', seconds: 31536000 },
@@ -17,12 +28,12 @@ export function formatRelativeTime(timestamp: number): string {
   const diffSeconds = Math.round((timestamp - Date.now()) / 1000)
   const absSeconds = Math.abs(diffSeconds)
 
-  if (absSeconds < 60) return 'الآن'
+  if (absSeconds < 60) return translate('format.now')
 
   for (const { unit, seconds } of UNITS) {
     if (absSeconds >= seconds) {
-      return RELATIVE_TIME_FORMATTER.format(Math.round(diffSeconds / seconds), unit)
+      return getFormatter(getLanguage()).format(Math.round(diffSeconds / seconds), unit)
     }
   }
-  return 'الآن'
+  return translate('format.now')
 }

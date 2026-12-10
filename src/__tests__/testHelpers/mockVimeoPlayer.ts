@@ -76,6 +76,8 @@ export class MockVimeoPlayer implements VimeoPlayerInstance {
 
   setVolume(volume: number): Promise<number> {
     this.volume = volume
+    // Vimeo يُصدر volumechange عند أي تغيير في مستوى الصوت
+    this.emit('volumechange')
     return Promise.resolve(volume)
   }
 
@@ -115,6 +117,24 @@ export class MockVimeoPlayer implements VimeoPlayerInstance {
   }
 
   // --- أدوات مساعدة للاختبارات فقط (ليست جزءاً من واجهة Vimeo الحقيقية) ---
+
+  /** يقرأ الاختبار مستوى الصوت (0-1) والكتم كما وصلا فعلياً إلى المشغّل، دون المرور بـ Promise */
+  getAudio(): { volume: number; muted: boolean } {
+    return { volume: this.volume, muted: this.muted }
+  }
+
+  /** يحاكي تغييراً صادراً من خارج التطبيق (مثلاً أزرار الجهاز): يُصدر volumechange كما يفعل Vimeo */
+  simulateExternalVolumeChange(volume: number, muted: boolean): void {
+    this.volume = volume
+    this.muted = muted
+    this.emit('volumechange')
+  }
+
+  /** يجعل كل محاولة لتغيير الصوت تُرفض، كما تفعل Vimeo على الأجهزة التي لا تسمح به */
+  rejectAudioChanges(): void {
+    this.setVolume = () => Promise.reject(new Error('unsupported'))
+    this.setMuted = () => Promise.reject(new Error('unsupported'))
+  }
 
   /** يستدعيها الاختبار مباشرة لمحاكاة تقدّم التشغيل الحي (timeupdate) */
   setTime(seconds: number): void {

@@ -2,20 +2,22 @@ import { Search } from 'lucide-react'
 import { Select } from '@/components/ui/Select'
 import { cn } from '@/lib/utils/cn'
 import type { GlossaryFilters, GlossarySort, GlossaryStatusFilter } from '@/lib/utils/glossaryFilter'
+import { useI18n } from '@/hooks/useI18n'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
-const STATUS_OPTIONS: readonly { value: GlossaryStatusFilter; label: string }[] = [
-  { value: 'all', label: 'الكل' },
-  { value: 'due', label: 'مستحقة' },
-  { value: 'new', label: 'جديدة' },
-  { value: 'learning', label: 'قيد التعلّم' },
-  { value: 'mastered', label: 'متقنة' },
+const STATUS_OPTIONS: readonly { value: GlossaryStatusFilter; labelKey: MessageKey }[] = [
+  { value: 'all', labelKey: 'console.glossary.status.all' },
+  { value: 'due', labelKey: 'console.glossary.status.due' },
+  { value: 'new', labelKey: 'console.glossary.status.new' },
+  { value: 'learning', labelKey: 'console.glossary.status.learning' },
+  { value: 'mastered', labelKey: 'console.glossary.status.mastered' },
 ]
 
-const SORT_OPTIONS: readonly { value: GlossarySort; label: string }[] = [
-  { value: 'newest', label: 'الأحدث أولاً' },
-  { value: 'oldest', label: 'الأقدم أولاً' },
-  { value: 'alphabetical', label: 'أبجدياً' },
-  { value: 'dueSoonest', label: 'الأقرب موعداً' },
+const SORT_OPTIONS: readonly { value: GlossarySort; labelKey: MessageKey }[] = [
+  { value: 'newest', labelKey: 'console.glossary.sort.newest' },
+  { value: 'oldest', labelKey: 'console.glossary.sort.oldest' },
+  { value: 'alphabetical', labelKey: 'console.glossary.sort.alphabetical' },
+  { value: 'dueSoonest', labelKey: 'console.glossary.sort.dueSoonest' },
 ]
 
 function isSortValue(value: string): value is GlossarySort {
@@ -33,11 +35,12 @@ interface GlossaryFilterBarProps {
 
 /** Search box, status chips and sort order for the vocabulary list */
 export function GlossaryFilterBar({ filters, onChange, canFilterByVideo, visibleCount, totalCount }: GlossaryFilterBarProps) {
+  const { t } = useI18n()
   return (
     <div className="flex flex-col gap-2.5">
       <div className="relative">
         <label htmlFor="glossary-search" className="sr-only">
-          بحث في المفردات
+          {t('console.glossary.search')}
         </label>
         <Search
           size={15}
@@ -49,13 +52,13 @@ export function GlossaryFilterBar({ filters, onChange, canFilterByVideo, visible
           type="search"
           value={filters.query}
           onChange={(event) => onChange({ ...filters, query: event.target.value })}
-          placeholder="ابحث بالكلمة أو معناها أو جملتها…"
+          placeholder={t('console.glossary.searchPlaceholder')}
           className="w-full rounded-md border border-border bg-surface-elevated py-2 ps-9 pe-3 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         />
       </div>
 
-      <div role="group" aria-label="تصفية حسب الحالة" className="flex flex-wrap gap-1.5">
-        {STATUS_OPTIONS.map(({ value, label }) => {
+      <div role="group" aria-label={t('console.glossary.filterStatus')} className="flex flex-wrap gap-1.5">
+        {STATUS_OPTIONS.map(({ value, labelKey }) => {
           const isActive = filters.status === value
           return (
             <button
@@ -70,7 +73,7 @@ export function GlossaryFilterBar({ filters, onChange, canFilterByVideo, visible
                   : 'border-border text-text-secondary hover:border-console/50 hover:text-text-primary',
               )}
             >
-              {label}
+              {t(labelKey)}
             </button>
           )
         })}
@@ -78,7 +81,7 @@ export function GlossaryFilterBar({ filters, onChange, canFilterByVideo, visible
 
       <Select
         id="glossary-sort"
-        label="الترتيب"
+        label={t('console.glossary.sortLabel')}
         value={filters.sort}
         onChange={(event) => {
           const next = event.target.value
@@ -86,9 +89,9 @@ export function GlossaryFilterBar({ filters, onChange, canFilterByVideo, visible
         }}
         className="text-sm"
       >
-        {SORT_OPTIONS.map(({ value, label }) => (
+        {SORT_OPTIONS.map(({ value, labelKey }) => (
           <option key={value} value={value}>
-            {label}
+            {t(labelKey)}
           </option>
         ))}
       </Select>
@@ -101,12 +104,12 @@ export function GlossaryFilterBar({ filters, onChange, canFilterByVideo, visible
             onChange={(event) => onChange({ ...filters, onlyThisVideo: event.target.checked })}
             className="h-4 w-4 accent-console"
           />
-          من هذا الفيديو فقط
+          {t('console.glossary.onlyThisVideo')}
         </label>
       )}
 
       <p data-testid="glossary-count" className="text-xs text-text-muted">
-        عرض <span dir="ltr">{visibleCount}</span> من <span dir="ltr">{totalCount}</span>
+        {t('console.glossary.showing')} <span dir="ltr">{visibleCount}</span> {t('console.glossary.of')} <span dir="ltr">{totalCount}</span>
       </p>
     </div>
   )

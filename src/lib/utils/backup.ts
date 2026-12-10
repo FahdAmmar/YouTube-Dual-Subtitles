@@ -6,6 +6,7 @@ import {
   MAX_STORED_FILES,
   type StoredSubtitleFile,
 } from './subtitleContentStore'
+import { translate, type MessageKey } from '@/lib/i18n/runtime'
 
 export const BACKUP_FORMAT = 'ydc-backup'
 export const BACKUP_VERSION = 1
@@ -24,8 +25,20 @@ export interface BackupFile {
   subtitles: StoredSubtitleFile[]
 }
 
-/** Message is user-facing Arabic text */
-export class BackupError extends Error {}
+/** Carries a message key: the text is translated when the error is created, and again by whoever shows it later */
+export class BackupError extends Error {
+  readonly key: MessageKey
+
+  constructor(key: MessageKey) {
+    super(translate(key))
+    this.name = 'BackupError'
+    this.key = key
+  }
+}
+
+export function backupFileName(): string {
+  return `dual-subtitles-backup_${new Date().toISOString().slice(0, 10)}.json`
+}
 
 export async function createBackup(): Promise<BackupFile> {
   const local: Record<string, string> = {}
@@ -57,40 +70,40 @@ function parseSubtitleEntry(entry: unknown): StoredSubtitleFile {
     typeof entry.savedAt !== 'number' ||
     !Number.isFinite(entry.savedAt)
   ) {
-    throw new BackupError('الملف يحتوي على ترجمة محفوظة غير صالحة')
+    throw new BackupError('settings.backup.error.invalidSubtitle')
   }
   return { key: entry.key, content: entry.content, savedAt: entry.savedAt }
 }
 
 /** Validates everything before anything is written: the file is untrusted input */
 export function parseBackup(text: string): BackupFile {
-  if (text.length > MAX_BACKUP_BYTES) throw new BackupError('الملف أكبر من الحد المسموح')
+  if (text.length > MAX_BACKUP_BYTES) throw new BackupError('settings.backup.error.tooLarge')
 
   let data: unknown
   try {
     data = JSON.parse(text)
   } catch {
-    throw new BackupError('الملف ليس بصيغة JSON صحيحة')
+    throw new BackupError('settings.backup.error.notJson')
   }
 
   if (!isRecord(data) || data.format !== BACKUP_FORMAT) {
-    throw new BackupError('هذا ليس ملف نسخة احتياطية لهذا التطبيق')
+    throw new BackupError('settings.backup.error.notBackup')
   }
   if (data.version !== BACKUP_VERSION) {
-    throw new BackupError('إصدار النسخة الاحتياطية غير مدعوم')
+    throw new BackupError('settings.backup.error.unsupportedVersion')
   }
   if (!isRecord(data.local) || !Array.isArray(data.subtitles) || typeof data.createdAt !== 'number') {
-    throw new BackupError('بنية النسخة الاحتياطية غير صالحة')
+    throw new BackupError('settings.backup.error.invalidStructure')
   }
   if (data.subtitles.length > MAX_STORED_FILES) {
-    throw new BackupError('عدد الترجمات في الملف يتجاوز الحد المسموح')
+    throw new BackupError('settings.backup.error.tooManySubtitles')
   }
 
   // Only allow-listed keys are copied; anything else (including "__proto__") is dropped
   const local: Record<string, string> = {}
   for (const [key, value] of Object.entries(data.local)) {
     if (!ALLOWED_LOCAL_KEYS.has(key)) continue
-    if (typeof value !== 'string') throw new BackupError('الملف يحتوي على قيمة إعداد غير صالحة')
+    if (typeof value !== 'string') throw new BackupError('settings.backup.error.invalidSetting')
     local[key] = value
   }
 
@@ -115,7 +128,7 @@ function writeLocalWithRollback(local: Record<string, string>): void {
       if (value === null) window.localStorage.removeItem(key)
       else window.localStorage.setItem(key, value)
     }
-    throw new BackupError('تعذّرت الاستعادة: مساحة تخزين المتصفح ممتلئة')
+    throw new BackupError('settings.backup.error.quotaFull')
   }
 }
 
@@ -124,6 +137,6 @@ export async function applyBackup(backup: BackupFile): Promise<void> {
   try {
     await restoreSubtitleFiles(backup.subtitles)
   } catch {
-    throw new BackupError('تمت استعادة الإعدادات لكن تعذّر حفظ ملفات الترجمة')
+    throw new BackupError('settings.backup.error.partialRestore')
   }
 }

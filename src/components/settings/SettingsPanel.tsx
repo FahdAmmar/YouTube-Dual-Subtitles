@@ -16,6 +16,8 @@ import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap'
 import { useSubtitleSettings } from '@/context/SubtitleSettingsContext'
 import { useSavedWords } from '@/context/SavedWordsContext'
 import type { SubtitleTrackState } from '@/types/subtitle.types'
+import { useI18n } from '@/hooks/useI18n'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
 const MIN_SUBTITLE_WIDTH_PERCENT = 40
 const MAX_SUBTITLE_WIDTH_PERCENT = 100
@@ -35,6 +37,9 @@ interface SettingsPanelProps {
  * الحزمة الأولية المحمّلة عند فتح التطبيق لأول مرة (تحسين الأداء)
  */
 export function SettingsPanel({ isOpen, onClose, trackA, trackB }: SettingsPanelProps) {
+  const { t, dir } = useI18n()
+  // The panel enters from the inline-end edge, which is the left edge in a right-to-left page
+  const hiddenX = dir === 'rtl' ? '-100%' : '100%'
   const {
     settings,
     updateTrackStyle,
@@ -62,22 +67,28 @@ export function SettingsPanel({ isOpen, onClose, trackA, trackB }: SettingsPanel
           />
           <m.div
             ref={dialogRef}
-            initial={{ x: '100%' }}
+            initial={{ x: hiddenX }}
             animate={{ x: 0 }}
-            exit={{ x: '100%' }}
+            exit={{ x: hiddenX }}
             transition={{ type: 'tween', duration: 0.22 }}
             role="dialog"
             aria-modal="true"
-            aria-label="إعدادات عرض الترجمة"
+            aria-label={t('settings.panel.ariaLabel')}
             tabIndex={-1}
             className="fixed inset-y-0 inset-e-0 z-50 w-full max-w-sm p-3 outline-hidden"
           >
             <Card className="flex h-full flex-col gap-6 overflow-y-auto p-5 shadow-elevated">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-text-primary">إعدادات الترجمة</h2>
-                <IconButton aria-label="إغلاق لوحة الإعدادات" onClick={onClose}>
+                <h2 className="text-lg font-bold text-text-primary">{t('settings.panel.title')}</h2>
+                <IconButton aria-label={t('settings.panel.close')} onClick={onClose}>
                   <X size={19} aria-hidden="true" />
                 </IconButton>
+              </div>
+
+              <div className="flex flex-col gap-2 border-s-4 border-border ps-4">
+                <h3 className="text-sm font-semibold text-text-primary">{t('language.switcher.label')}</h3>
+                <LanguageSwitcher variant="segmented" />
+                <p className="text-xs leading-relaxed text-text-muted">{t('language.switcher.hint')}</p>
               </div>
 
               <TrackStyleControl
@@ -104,11 +115,11 @@ export function SettingsPanel({ isOpen, onClose, trackA, trackB }: SettingsPanel
               )}
 
               <div className="flex flex-col gap-4 border-s-4 border-border ps-4">
-                <h3 className="text-sm font-semibold text-text-primary">صندوق الترجمة</h3>
+                <h3 className="text-sm font-semibold text-text-primary">{t('settings.subtitleBox.title')}</h3>
 
                 <Slider
                   id="subtitle-width"
-                  label="عرض الصندوق"
+                  label={t('settings.subtitleBox.width')}
                   valueLabel={`${Math.round(settings.subtitleWidthPercent)}%`}
                   min={MIN_SUBTITLE_WIDTH_PERCENT}
                   max={MAX_SUBTITLE_WIDTH_PERCENT}
@@ -119,7 +130,7 @@ export function SettingsPanel({ isOpen, onClose, trackA, trackB }: SettingsPanel
 
                 <Slider
                   id="subtitle-line-height"
-                  label="تباعد الأسطر"
+                  label={t('settings.subtitleBox.lineSpacing')}
                   valueLabel={settings.subtitleLineHeight.toFixed(2)}
                   min={MIN_SUBTITLE_LINE_HEIGHT}
                   max={MAX_SUBTITLE_LINE_HEIGHT}
@@ -130,7 +141,7 @@ export function SettingsPanel({ isOpen, onClose, trackA, trackB }: SettingsPanel
               </div>
 
               <label className="flex items-center justify-between text-sm font-medium text-text-secondary">
-                خلفية داكنة خلف النص
+                {t('settings.backdrop')}
                 <input
                   type="checkbox"
                   checked={settings.showBackdrop}
@@ -141,7 +152,7 @@ export function SettingsPanel({ isOpen, onClose, trackA, trackB }: SettingsPanel
 
               <div className="flex flex-col gap-1">
                 <label className="flex items-center justify-between gap-3 text-sm font-medium text-text-secondary">
-                  لون الواجهة يتبع لون الترجمة الأجنبية
+                  {t('settings.adaptiveAccent')}
                   <input
                     type="checkbox"
                     checked={settings.adaptiveAccent}
@@ -149,12 +160,12 @@ export function SettingsPanel({ isOpen, onClose, trackA, trackB }: SettingsPanel
                     className="h-5 w-5 shrink-0 accent-console"
                   />
                 </label>
-                <p className="text-xs text-text-muted">مُعطَّل افتراضياً ليبقى لون الواجهة ثابتاً ومألوفاً.</p>
+                <p className="text-xs text-text-muted">{t('settings.adaptiveAccent.hint')}</p>
               </div>
 
               <div className="flex flex-col gap-2">
                 <label className="flex items-center justify-between gap-3 text-sm font-medium text-text-secondary">
-                  تمييز الكلمات المحفوظة في الترجمة
+                  {t('settings.highlightSaved')}
                   <input
                     type="checkbox"
                     checked={isHighlightEnabled}
@@ -163,14 +174,14 @@ export function SettingsPanel({ isOpen, onClose, trackA, trackB }: SettingsPanel
                   />
                 </label>
                 <p className="text-xs leading-relaxed text-text-muted">
-                  يُرسم خط منقّط تحت أي كلمة سبق أن حفظتها في مفرداتك، على الفيديو وفي وضع القراءة.
+                  {t('settings.highlightSaved.hint')}
                 </p>
               </div>
 
               <div className="flex flex-col gap-2 border-s-4 border-border ps-4">
-                <h3 className="text-sm font-semibold text-text-primary">الخصوصية</h3>
+                <h3 className="text-sm font-semibold text-text-primary">{t('settings.privacy.title')}</h3>
                 <label className="flex items-center justify-between gap-3 text-sm font-medium text-text-secondary">
-                  البحث عن معنى الكلمات عبر الإنترنت
+                  {t('settings.privacy.onlineLookup')}
                   <input
                     type="checkbox"
                     checked={isOnlineLookupOn}
@@ -179,16 +190,16 @@ export function SettingsPanel({ isOpen, onClose, trackA, trackB }: SettingsPanel
                   />
                 </label>
                 <p className="text-xs leading-relaxed text-text-muted">
-                  عند النقر على كلمة تُرسَل هذه الكلمة وحدها إلى MyMemory وويكاموس. لا يُرسَل أي شيء آخر، والكلمات المبحوث عنها تُحفَظ على جهازك لتقليل الطلبات.
+                  {t('settings.privacy.onlineLookup.hint')}
                 </p>
                 <Button variant="secondary" size="sm" onClick={clearLookupCache} className="w-fit">
-                  مسح الكلمات المحفوظة مؤقتاً
+                  {t('settings.privacy.clearCache')}
                 </Button>
               </div>
 
               <Button variant="secondary" size="sm" onClick={resetToDefaults} className="mt-auto">
                 <RotateCcw size={15} aria-hidden="true" />
-                استعادة الإعدادات الافتراضية
+                {t('settings.resetDefaults')}
               </Button>
 
               <StorageUsagePanel isOpen={isOpen} />

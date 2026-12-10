@@ -15,6 +15,8 @@ export type MockYouTubePlayerOptions = ConstructorParameters<NonNullable<Window[
 export class MockYouTubePlayer implements YouTubePlayerInstance {
   private time = 0
   private rate = 1
+  private volume = 100
+  private muted = false
   private readonly options: MockYouTubePlayerOptions
 
   constructor(elementId: string, options: MockYouTubePlayerOptions) {
@@ -32,6 +34,16 @@ export class MockYouTubePlayer implements YouTubePlayerInstance {
 
   setTime(seconds: number): void {
     this.time = seconds
+  }
+
+  /** يقرأ الاختبار الصوت كما وصل فعلياً إلى المشغّل */
+  getAudio(): { volume: number; muted: boolean } {
+    return { volume: this.volume, muted: this.muted }
+  }
+
+  /** يحاكي تشغيلاً بدأ صامتاً بسبب سياسة التشغيل التلقائي في المتصفح */
+  simulateAutoplayMute(): void {
+    this.muted = true
   }
 
   getDuration(): number {
@@ -60,18 +72,25 @@ export class MockYouTubePlayer implements YouTubePlayerInstance {
     this.time = seconds
   }
 
-  mute(): void {}
-
-  unMute(): void {}
-
-  isMuted(): boolean {
-    return false
+  // الصوت يُحفظ فعلياً (كما يفعل المشغّل الحقيقي)، كي تتمكن الاختبارات من التحقق من القيمة التي وصلت إليه
+  mute(): void {
+    this.muted = true
   }
 
-  setVolume(): void {}
+  unMute(): void {
+    this.muted = false
+  }
+
+  isMuted(): boolean {
+    return this.muted
+  }
+
+  setVolume(volume: number): void {
+    this.volume = volume
+  }
 
   getVolume(): number {
-    return 100
+    return this.volume
   }
 
   setPlaybackRate(suggestedRate: number): void {

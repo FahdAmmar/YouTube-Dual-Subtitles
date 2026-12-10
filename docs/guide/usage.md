@@ -25,5 +25,19 @@
 
 **Vocabulary review keys** (while the review is open, the video shortcuts above are off): `Space` or `Enter` reveals the answer; `1` *didn't remember*, `2` *remembered*, `3` *easy*. The Arabic-Indic digits `١ ٢ ٣` work too.
 
+### If a YouTube video does not play
+
+The player shows what YouTube reported, with its error code:
+
+| Code | Meaning | What to try |
+|---|---|---|
+| `2` | YouTube rejected the video ID or the player settings | Check the link |
+| `5` | The HTML5 player hit a playback error | Try again in a moment |
+| `100` | The video was removed or is private | Use another video |
+| `101`, `150` | The owner does not allow playback outside YouTube | Use another video |
+| `153` | YouTube could not identify the page showing the video (no Referer) | Open the app from its web address, not a saved file, and check that no browser setting or extension blocks the referrer |
+
+If the player itself cannot load, the message points to the connection instead (an ad blocker or a firewall blocking `youtube.com` causes this).
+
 > [!NOTE]
 > The app **does not fetch captions itself** — with no server involved it cannot download YouTube captions. Bring your own subtitle files (for example, YouTube auto-captions exported as `.vtt` are ideal because they carry real per-word timings).

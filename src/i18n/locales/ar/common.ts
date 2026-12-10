@@ -1,0 +1,16 @@
+export const arCommon = {
+  'common.close': 'إغلاق',
+  'common.cancel': 'إلغاء',
+  'common.retry': 'إعادة المحاولة',
+  'common.reloadPage': 'إعادة تحميل الصفحة',
+  'common.loading': 'جارٍ التحميل…',
+  'common.clearSearch': 'مسح البحث',
+  'common.auto': 'تلقائي',
+  'common.undo': 'تراجع',
+  'common.ok': 'حسناً',
+  'common.change': 'تغيير',
+  'common.play': 'تشغيل',
+  'common.pause': 'إيقاف مؤقت',
+  'common.listSeparator': '، ',
+  'common.unexpectedFileError': 'حدث خطأ غير متوقع أثناء قراءة الملف',
+} as const

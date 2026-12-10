@@ -1,6 +1,7 @@
 import { Languages } from 'lucide-react'
 import { SUPPORTED_LANGUAGES } from '@/constants/languages'
 import { cn } from '@/lib/utils/cn'
+import { useI18n } from '@/hooks/useI18n'
 
 interface LanguageSelectProps {
   /** الرمز المُختار صراحةً؛ null يعني وضع الكشف التلقائي (تُتبع نتيجة الكشف عن الملف) */
@@ -27,6 +28,7 @@ const SELECT_CLASSES =
  * لا يشمل سوى العربية والإنجليزية والألمانية). "تلقائي" يرجع إلى وضع الكشف.
  */
 export function LanguageSelect({ explicitCode, onSelect, ariaLabel, title }: LanguageSelectProps) {
+  const { t } = useI18n()
   return (
     <span className="flex min-w-0 flex-1 items-center gap-1">
       <Languages size={11} className="shrink-0 text-text-muted" aria-hidden="true" />
@@ -37,7 +39,7 @@ export function LanguageSelect({ explicitCode, onSelect, ariaLabel, title }: Lan
         title={title}
         className={cn(SELECT_CLASSES)}
       >
-        <option value={AUTO_SENTINEL}>تلقائي (من الملف)</option>
+        <option value={AUTO_SENTINEL}>{t('console.language.auto')}</option>
         {SUPPORTED_LANGUAGES.map((language) => (
           <option key={language.code} value={language.code}>
             {language.labelNative}

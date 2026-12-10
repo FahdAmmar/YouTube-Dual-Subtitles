@@ -3,8 +3,7 @@ import { Flame, Clock, BookMarked, Star, GraduationCap } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { formatDuration } from '@/lib/utils/formatDuration'
 import { getLearningSummary, CHART_DAYS } from '@/lib/utils/learningSummary'
-
-const WEEKDAY_FORMATTER = new Intl.DateTimeFormat('ar', { weekday: 'short' })
+import { useI18n } from '@/hooks/useI18n'
 
 interface StatTileProps {
   testId: string
@@ -28,30 +27,35 @@ function StatTile({ testId, icon, value, label }: StatTileProps) {
  * والكلمات والجمل المحفوظة. لا يظهر لمن لم يبدأ بعد حتى لا تُزدحم الشاشة الرئيسية
  */
 export function LearningStatsCard() {
+  const { t, language } = useI18n()
   // Read once per visit: the home screen never changes the data it shows
   const summary = useMemo(() => getLearningSummary(), [])
+  const weekdayFormatter = useMemo(() => new Intl.DateTimeFormat(language, { weekday: 'short' }), [language])
   if (!summary.hasData) return null
 
   const longestDay = Math.max(...summary.days.map((day) => day.seconds), 1)
-  const chartLabel = `مدة المشاهدة خلال آخر ${CHART_DAYS} أيام: ${summary.days
-    .map((day) => `${WEEKDAY_FORMATTER.format(day.date)} ${formatDuration(day.seconds)}`)
-    .join('، ')}`
+  const chartLabel = t('video.stats.chartLabel', {
+    days: CHART_DAYS,
+    details: summary.days
+      .map((day) => `${weekdayFormatter.format(day.date)} ${formatDuration(day.seconds)}`)
+      .join(t('video.stats.separator')),
+  })
 
   return (
     <Card className="mt-6 p-4">
-      <h2 className="mb-3 text-xs font-medium text-text-muted">إحصاءات التعلّم</h2>
+      <h2 className="mb-3 text-xs font-medium text-text-muted">{t('video.stats.title')}</h2>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <StatTile testId="stat-streak" icon={<Flame size={16} />} value={String(summary.streak)} label="أيام متتالية" />
-        <StatTile testId="stat-week" icon={<Clock size={16} />} value={formatDuration(summary.weekSeconds)} label="هذا الأسبوع" />
-        <StatTile testId="stat-words" icon={<BookMarked size={16} />} value={String(summary.wordCount)} label="كلمات محفوظة" />
+        <StatTile testId="stat-streak" icon={<Flame size={16} />} value={String(summary.streak)} label={t('video.stats.streak')} />
+        <StatTile testId="stat-week" icon={<Clock size={16} />} value={formatDuration(summary.weekSeconds)} label={t('video.stats.week')} />
+        <StatTile testId="stat-words" icon={<BookMarked size={16} />} value={String(summary.wordCount)} label={t('video.stats.words')} />
         <StatTile
           testId="stat-reviews"
           icon={<GraduationCap size={16} />}
           value={`${summary.reviewsToday}/${summary.reviewGoal}`}
-          label="مراجعات اليوم"
+          label={t('video.stats.reviews')}
         />
-        <StatTile testId="stat-bookmarks" icon={<Star size={16} />} value={String(summary.bookmarkCount)} label="جمل مفضلة" />
+        <StatTile testId="stat-bookmarks" icon={<Star size={16} />} value={String(summary.bookmarkCount)} label={t('video.stats.bookmarks')} />
       </div>
 
       <div role="img" aria-label={chartLabel} className="mt-4 flex h-20 items-end gap-1.5">
@@ -61,7 +65,7 @@ export function LearningStatsCard() {
               className={day.seconds > 0 ? 'w-full rounded-sm bg-console' : 'w-full rounded-sm bg-border'}
               style={{ height: day.seconds > 0 ? `${Math.max((day.seconds / longestDay) * 100, 8)}%` : '4px' }}
             />
-            <span className="text-xs text-text-muted">{WEEKDAY_FORMATTER.format(day.date)}</span>
+            <span className="text-xs text-text-muted">{weekdayFormatter.format(day.date)}</span>
           </div>
         ))}
       </div>

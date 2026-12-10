@@ -97,3 +97,6 @@ export function filterGlossaryEntries(
     })
     .sort(compareBySort(sort))
 }
+
+/** How many vocabulary cards the panel draws at a time: a long list is revealed in steps, so the panel never renders thousands of cards at once */
+export const GLOSSARY_PAGE_SIZE = 100

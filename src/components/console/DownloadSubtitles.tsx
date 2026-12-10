@@ -2,6 +2,7 @@ import { Download } from 'lucide-react'
 import { cuesToSrt, pairedSlicesToSrt, downloadTextFile } from '@/lib/subtitles/serializeSRT'
 import type { SubtitleTrackState } from '@/types/subtitle.types'
 import type { PairedSlice } from '@/lib/subtitles/pairCues'
+import { useI18n } from '@/hooks/useI18n'
 
 interface DownloadSubtitlesProps {
   sourceTrack: SubtitleTrackState
@@ -21,6 +22,7 @@ function safeFileName(label: string, suffix: string): string {
  * التنزيل عبر Blob محلي بالكامل — متسق مع مبدأ "بلا خادم" للتطبيق
  */
 export function DownloadSubtitles({ sourceTrack, translationTrack, slices }: DownloadSubtitlesProps) {
+  const { t } = useI18n()
   const canDownloadSource = sourceTrack.cues.length > 0
   const canDownloadTranslation = translationTrack.cues.length > 0
   const canDownloadBoth = canDownloadSource && canDownloadTranslation
@@ -29,7 +31,7 @@ export function DownloadSubtitles({ sourceTrack, translationTrack, slices }: Dow
     <div className="flex flex-col gap-2">
       <h2 className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
         <Download size={12} aria-hidden="true" />
-        تنزيل الترجمات
+        {t('console.download.title')}
       </h2>
 
       <div className="flex flex-wrap gap-1.5">
@@ -41,7 +43,7 @@ export function DownloadSubtitles({ sourceTrack, translationTrack, slices }: Dow
           }
           className="rounded-sm border border-border px-2.5 py-1.5 text-xs text-text-secondary transition-colors hover:border-console hover:text-console disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:text-text-secondary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         >
-          الأصل فقط
+          {t('console.download.source')}
         </button>
         <button
           type="button"
@@ -54,7 +56,7 @@ export function DownloadSubtitles({ sourceTrack, translationTrack, slices }: Dow
           }
           className="rounded-sm border border-border px-2.5 py-1.5 text-xs text-text-secondary transition-colors hover:border-console hover:text-console disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:text-text-secondary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         >
-          الترجمة فقط
+          {t('console.download.translation')}
         </button>
         <button
           type="button"
@@ -62,7 +64,7 @@ export function DownloadSubtitles({ sourceTrack, translationTrack, slices }: Dow
           onClick={() => downloadTextFile(pairedSlicesToSrt(slices), 'dual_subtitles.srt')}
           className="rounded-sm border border-console/50 bg-console/5 px-2.5 py-1.5 text-xs text-console transition-colors hover:bg-console/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-console/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         >
-          اللغتان معاً
+          {t('console.download.both')}
         </button>
       </div>
     </div>

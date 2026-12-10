@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import { Loader2, AlertTriangle } from 'lucide-react'
+import { useI18n } from '@/hooks/useI18n'
 
 interface LocalVideoPlayerViewProps {
   videoRef: RefObject<HTMLVideoElement>
@@ -16,6 +17,7 @@ interface LocalVideoPlayerViewProps {
  * المخصص، تماماً كإخفاء واجهة يوتيوب الافتراضية عبر controls: 0
  */
 export function LocalVideoPlayerView({ videoRef, objectUrl, isReady, loadError }: LocalVideoPlayerViewProps) {
+  const { t } = useI18n()
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black shadow-elevated">
       {/* playsInline ضروري على iOS Safari لمنع فتح مشغّل ملء الشاشة الأصلي
@@ -25,7 +27,7 @@ export function LocalVideoPlayerView({ videoRef, objectUrl, isReady, loadError }
       {!isReady && !loadError && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/90">
           <Loader2 size={28} className="animate-spin text-text-muted" aria-hidden="true" />
-          <span className="sr-only">جاري تحميل الفيديو</span>
+          <span className="sr-only">{t('video.loading')}</span>
         </div>
       )}
 

@@ -23,6 +23,7 @@ import { YT_PLAYER_STATE } from '@/types/youtube.types'
 import type { UseVideoPlayerResult } from '@/hooks/useVideoPlayer'
 import type { PairedSlice } from '@/lib/subtitles/pairCues'
 import type { ViewMode } from '@/types/theme.types'
+import { useI18n } from '@/hooks/useI18n'
 
 const FEEDBACK_MS = 2200
 // A 2-hour video has thousands of lines: only those near the screen are in the DOM
@@ -76,6 +77,7 @@ function prefersReducedMotion(): boolean {
  * itself is positioned by AppShell, this view only reserves its space).
  */
 export function ReadingView(props: ReadingViewProps) {
+  const { t } = useI18n()
   const { player, slices, viewMode, bookmarkedIds, isVideoVisible } = props
   const { settings } = useSubtitleSettings()
   const [prefs, updatePrefs] = useReadingPrefs()
@@ -209,18 +211,18 @@ export function ReadingView(props: ReadingViewProps) {
   const copyText = useCallback(
     async (text: string, successMessage: string) => {
       const copied = await copyToClipboard(text)
-      showFeedback(copied ? successMessage : 'تعذّر النسخ، حدّد النص وانسخه يدوياً')
+      showFeedback(copied ? successMessage : t('reading.copyFailed'))
     },
-    [showFeedback],
+    [showFeedback, t],
   )
 
   const handleCopyAll = useCallback(
-    (scope: CopyScope) => void copyText(formatTranscriptText(slices, scope), 'تم نسخ النص'),
-    [slices, copyText],
+    (scope: CopyScope) => void copyText(formatTranscriptText(slices, scope), t('reading.copiedText')),
+    [slices, copyText, t],
   )
   const handleCopySlice = useCallback(
-    (slice: PairedSlice) => void copyText(formatSliceText(slice, 'both'), 'تم نسخ المقطع'),
-    [copyText],
+    (slice: PairedSlice) => void copyText(formatSliceText(slice, 'both'), t('reading.copiedSegment')),
+    [copyText, t],
   )
   const { seekTo } = player
   const handleSeek = useCallback(
@@ -234,7 +236,7 @@ export function ReadingView(props: ReadingViewProps) {
   const hasSlices = slices.length > 0
 
   return (
-    <section aria-label="وضع القراءة" className="fixed inset-0 z-30 flex flex-col bg-bg text-text-primary">
+    <section aria-label={t('reading.title')} className="fixed inset-0 z-30 flex flex-col bg-bg text-text-primary">
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Start column: reserves the video's space (the player is fixed on top of it), then the tools */}
         <div className="flex shrink-0 flex-col lg:w-[calc(var(--reading-video-width)+3rem)] lg:ps-6">
@@ -250,7 +252,7 @@ export function ReadingView(props: ReadingViewProps) {
 
           <header className="flex items-center gap-2 px-3 py-2 lg:order-1 lg:h-18 lg:px-0">
             <IconButton
-              aria-label="إغلاق وضع القراءة"
+              aria-label={t('reading.close')}
               onClick={props.onClose}
               className="h-10 w-10 rounded-full bg-surface-elevated"
             >
@@ -341,18 +343,16 @@ export function ReadingView(props: ReadingViewProps) {
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
               <FileText size={32} className="text-text-secondary" aria-hidden="true" />
-              <p className="max-w-sm text-text-secondary">
-                لا توجد ترجمة لعرضها بعد. ارفع ملف ترجمة واحداً على الأقل ثم عد إلى وضع القراءة.
-              </p>
+              <p className="max-w-sm text-text-secondary">{t('reading.empty')}</p>
               <Button variant="secondary" size="sm" onClick={props.onClose}>
-                العودة لرفع الترجمة
+                {t('reading.backToUpload')}
               </Button>
             </div>
           )}
 
           {isSearching && visibleSlices.length === 0 && (
             <p className="absolute inset-x-0 top-24 px-6 text-center text-sm text-text-secondary">
-              لا توجد نتائج لـ «{query.trim()}»
+              {t('reading.noResultsFor', { query: query.trim() })}
             </p>
           )}
 
@@ -365,7 +365,7 @@ export function ReadingView(props: ReadingViewProps) {
                 className="pointer-events-auto shadow-elevated"
               >
                 <LocateFixed size={14} aria-hidden="true" />
-                العودة إلى المقطع الحالي
+                {t('reading.backToCurrent')}
               </Button>
             </div>
           )}

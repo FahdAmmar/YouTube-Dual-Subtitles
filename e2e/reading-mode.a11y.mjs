@@ -118,6 +118,8 @@ async function runScenario(browser, scenario) {
   await page.setViewport({ width: scenario.width, height: scenario.height })
   await page.evaluateOnNewDocument((theme) => {
     localStorage.setItem('ydc:theme-preference', JSON.stringify(theme))
+    // The checks below look elements up by their Arabic text; headless Chrome reports en-US, which would pick English
+    localStorage.setItem('ydc:interface-language', JSON.stringify('ar'))
     window.__cspViolations = []
     document.addEventListener('securitypolicyviolation', (event) =>
       window.__cspViolations.push(`${event.violatedDirective} blocked ${event.blockedURI}`),

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { WordDefinitionCard } from '@/components/console/WordDefinitionCard'
 import type { WordSelection } from '@/types/subtitle.types'
+import { useI18n } from '@/hooks/useI18n'
 
 interface VideoWordCardProps {
   selection: WordSelection
@@ -16,6 +17,7 @@ interface VideoWordCardProps {
  * privacy switch), but anchored inside the stage so it also works in fullscreen, where the sidebar is not visible.
  */
 export function VideoWordCard({ selection, languageCode, nativeLanguageCode, onClose }: VideoWordCardProps) {
+  const { t } = useI18n()
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
@@ -27,7 +29,7 @@ export function VideoWordCard({ selection, languageCode, nativeLanguageCode, onC
   return (
     <div
       role="region"
-      aria-label="معنى الكلمة المحددة"
+      aria-label={t('video.wordCard.label')}
       // Phones: the stage is too short to hold the card, so it becomes a bottom sheet. md+: anchored inside the video.
       className="fixed inset-x-3 bottom-3 z-40 max-h-[55vh] overflow-y-auto rounded-md shadow-elevated md:absolute md:inset-x-auto md:bottom-auto md:inset-e-3 md:top-16 md:z-20 md:max-h-[calc(100%-9.5rem)] md:w-80"
     >

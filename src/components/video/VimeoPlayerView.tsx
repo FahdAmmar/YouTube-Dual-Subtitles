@@ -1,4 +1,5 @@
 import { Loader2, AlertTriangle } from 'lucide-react'
+import { useI18n } from '@/hooks/useI18n'
 
 interface VimeoPlayerViewProps {
   containerId: string
@@ -14,6 +15,7 @@ interface VimeoPlayerViewProps {
  * التخطيط (تحسين CLS)
  */
 export function VimeoPlayerView({ containerId, isReady, loadError }: VimeoPlayerViewProps) {
+  const { t } = useI18n()
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black shadow-elevated">
       <div id={containerId} className="h-full w-full" />
@@ -21,7 +23,7 @@ export function VimeoPlayerView({ containerId, isReady, loadError }: VimeoPlayer
       {!isReady && !loadError && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/90">
           <Loader2 size={28} className="animate-spin text-text-muted" aria-hidden="true" />
-          <span className="sr-only">جاري تحميل الفيديو</span>
+          <span className="sr-only">{t('video.loading')}</span>
         </div>
       )}
 

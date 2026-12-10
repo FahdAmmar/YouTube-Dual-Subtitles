@@ -4,6 +4,7 @@ import { parseVTT } from './parseVTT'
 import { parseASS } from './parseASS'
 import { dedupeRollingCues } from './dedupeRollingCues'
 import { alignCueWords } from './cueWords'
+import { translate, type MessageKey } from '@/lib/i18n/runtime'
 
 /** حد أقصى لحجم ملف الترجمة المقبول (2 ميغابايت كافية جداً لأي فيديو طويل) */
 export const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024
@@ -12,7 +13,16 @@ export const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024
 export const SUPPORTED_SUBTITLE_EXTENSIONS = ['srt', 'vtt', 'ass', 'ssa'] as const
 export const SUBTITLE_FILE_ACCEPT = SUPPORTED_SUBTITLE_EXTENSIONS.map((extension) => `.${extension}`).join(',')
 
-export class SubtitleParseError extends Error {}
+export class SubtitleParseError extends Error {
+  /** The message key: the text is translated when the error is created, and again by whoever shows it later */
+  readonly key: MessageKey
+
+  constructor(key: MessageKey) {
+    super(translate(key))
+    this.name = 'SubtitleParseError'
+    this.key = key
+  }
+}
 
 /** استكشاف صيغة الملف من امتداده أولاً، ومن محتواه كخطة بديلة */
 function detectFormat(file: File, content: string): SubtitleFormat {
@@ -37,17 +47,17 @@ function detectFormat(file: File, content: string): SubtitleFormat {
  */
 export async function parseSubtitleFile(file: File): Promise<SubtitleCue[]> {
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw new SubtitleParseError('حجم الملف كبير جداً (الحد الأقصى 2 ميغابايت)')
+    throw new SubtitleParseError('subtitles.error.tooLarge')
   }
 
   const extension = file.name.split('.').pop()?.toLowerCase()
   if (!extension || !(SUPPORTED_SUBTITLE_EXTENSIONS as readonly string[]).includes(extension)) {
-    throw new SubtitleParseError('صيغة الملف غير مدعومة (المسموح: SRT أو VTT أو ASS أو SSA فقط)')
+    throw new SubtitleParseError('subtitles.error.unsupportedFormat')
   }
 
   const content = await file.text()
   if (!content.trim()) {
-    throw new SubtitleParseError('الملف فارغ')
+    throw new SubtitleParseError('subtitles.error.empty')
   }
 
   const format = detectFormat(file, content)
@@ -57,7 +67,7 @@ export async function parseSubtitleFile(file: File): Promise<SubtitleCue[]> {
       : dedupeRollingCues(format === 'vtt' ? parseVTT(content) : parseSRT(content)).map(alignCueWords)
 
   if (cues.length === 0) {
-    throw new SubtitleParseError('لم يتم العثور على أي مقطع ترجمة صالح داخل الملف')
+    throw new SubtitleParseError('subtitles.error.noCues')
   }
 
   return cues

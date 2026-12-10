@@ -1,3 +1,4 @@
+import { translate } from '@/lib/i18n/runtime'
 /**
  * استخراج معرّف فيديو Vimeo (Video ID) من رابط يُدخله المستخدم — نفس
  * الفلسفة الأمنية الصارمة المُطبَّقة تماماً في extractVideoId.ts (يوتيوب):
@@ -36,7 +37,7 @@ export function extractVimeoVideoId(rawInput: string): ExtractVideoIdResult {
   const trimmed = rawInput.trim()
 
   if (!trimmed) {
-    return { success: false, videoId: null, hash: null, error: 'الرجاء إدخال رابط الفيديو' }
+    return { success: false, videoId: null, hash: null, error: translate('video.extract.empty') }
   }
 
   // محاولة أولى: اعتبار المدخل رابطاً كاملاً وتحليله عبر واجهة URL القياسية
@@ -53,7 +54,7 @@ export function extractVimeoVideoId(rawInput: string): ExtractVideoIdResult {
 
   const allowedHosts = new Set(['vimeo.com', 'player.vimeo.com'])
   if (hostname && !allowedHosts.has(hostname)) {
-    return { success: false, videoId: null, hash: null, error: 'الرابط ليس رابط Vimeo صالحاً' }
+    return { success: false, videoId: null, hash: null, error: translate('video.extract.notVimeo') }
   }
 
   for (const pattern of URL_PATTERNS) {
@@ -70,5 +71,5 @@ export function extractVimeoVideoId(rawInput: string): ExtractVideoIdResult {
     return { success: true, videoId: trimmed, hash: null, error: null }
   }
 
-  return { success: false, videoId: null, hash: null, error: 'تعذّر التعرف على معرّف الفيديو من هذا الرابط' }
+  return { success: false, videoId: null, hash: null, error: translate('video.extract.noId') }
 }

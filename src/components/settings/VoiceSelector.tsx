@@ -4,6 +4,7 @@ import { useSpeechVoices } from '@/hooks/useSpeechVoices'
 import { filterVoicesByLanguage, getSavedVoiceUri, saveVoiceUri, describeVoiceLanguage } from '@/lib/utils/speechVoices'
 import { getLanguageByCode } from '@/constants/languages'
 import { VoicePickerModal } from './VoicePickerModal'
+import { useI18n } from '@/hooks/useI18n'
 
 interface VoiceSelectorProps {
   languageCode: string
@@ -20,6 +21,7 @@ const AUTO_VALUE = ''
  * أزرار نطق المقاطع
  */
 export function VoiceSelector({ languageCode, languageLabel }: VoiceSelectorProps) {
+  const { t, tp } = useI18n()
   const allVoices = useSpeechVoices()
   const voices = filterVoicesByLanguage(allVoices, languageCode)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
@@ -37,38 +39,33 @@ export function VoiceSelector({ languageCode, languageLabel }: VoiceSelectorProp
 
   return (
     <div className="flex flex-col gap-2 border-s-4 border-border ps-4">
-      <span className="text-sm font-semibold text-text-primary">
-        صوت نطق {languageLabel}
-      </span>
+      <span className="text-sm font-semibold text-text-primary">{t('settings.voice.title', { language: languageLabel })}</span>
 
       {voices.length === 0 ? (
-        <p className="text-xs text-text-muted">
-          لا توجد أصوات متاحة لهذه اللغة على جهازك أو متصفحك حالياً. يمكنك تثبيت صوت لها من إعدادات
-          نظام التشغيل (الكلام / Text-to-Speech)، وسيظهر هنا تلقائياً.
-        </p>
+        <p className="text-xs text-text-muted">{t('settings.voice.none')}</p>
       ) : (
         <>
           <button
             type="button"
-            aria-label={`تغيير صوت نطق ${languageLabel} — الحالي: ${selectedVoice?.name ?? 'تلقائي'}`}
+            aria-label={t('settings.voice.changeLabel', { language: languageLabel, current: selectedVoice?.name ?? t('common.auto') })}
             onClick={() => setIsPickerOpen(true)}
             className="flex items-center justify-between gap-2 rounded-md border border-border bg-surface-elevated px-3 py-2 text-start transition-colors hover:border-console focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
           >
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-sm font-medium text-text-primary">
-                {selectedVoice?.name ?? 'تلقائي'}
+                {selectedVoice?.name ?? t('common.auto')}
               </span>
               <span className="truncate text-xs text-text-muted">
-                {selectedVoice ? describeVoiceLanguage(selectedVoice.lang) : 'صوت المتصفح الافتراضي لهذه اللغة'}
+                {selectedVoice ? describeVoiceLanguage(selectedVoice.lang) : t('settings.voice.defaultDescription')}
               </span>
             </span>
             <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-console">
-              تغيير
-              <ChevronLeft size={14} aria-hidden="true" />
+              {t('common.change')}
+              <ChevronLeft size={14} aria-hidden="true" className="ltr:rotate-180" />
             </span>
           </button>
 
-          <p className="text-xs text-text-muted">{voices.length} صوت متاح لهذه اللغة</p>
+          <p className="text-xs text-text-muted">{tp('settings.voice.available', voices.length)}</p>
 
           <VoicePickerModal
             isOpen={isPickerOpen}

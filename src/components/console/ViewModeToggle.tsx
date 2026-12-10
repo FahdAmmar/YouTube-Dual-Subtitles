@@ -1,6 +1,9 @@
 import { cn } from '@/lib/utils/cn'
-import { getLanguageByCode } from '@/constants/languages'
+import { getLanguageLabel } from '@/constants/languages'
 import type { ViewMode } from '@/types/theme.types'
+import { useI18n } from '@/hooks/useI18n'
+import type { InterfaceLanguage } from '@/lib/i18n/languages'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
 interface ViewModeToggleProps {
   value: ViewMode
@@ -17,10 +20,16 @@ interface ModeOption {
   ariaLabel?: string
 }
 
-function languageOption(mode: ViewMode, code: string | undefined, fallbackLabel: string): ModeOption {
+function languageOption(
+  mode: ViewMode,
+  code: string | undefined,
+  fallbackLabel: string,
+  language: InterfaceLanguage,
+  t: (key: MessageKey, params?: Record<string, string | number>) => string,
+): ModeOption {
   if (!code) return { mode, label: fallbackLabel }
-  const name = getLanguageByCode(code)?.labelAr ?? code.toUpperCase()
-  return { mode, label: code.toUpperCase(), ariaLabel: `عرض ${name} فقط` }
+  const name = getLanguageLabel(code, language) ?? code.toUpperCase()
+  return { mode, label: code.toUpperCase(), ariaLabel: t('console.viewMode.showOnly', { language: name }) }
 }
 
 /**
@@ -28,15 +37,16 @@ function languageOption(mode: ViewMode, code: string | undefined, fallbackLabel:
  * hidden until revealed). Drives both the on-video subtitles and the synced transcript list.
  */
 export function ViewModeToggle({ value, onChange, sourceLanguageCode, translationLanguageCode }: ViewModeToggleProps) {
+  const { t, language } = useI18n()
   const options: ModeOption[] = [
-    languageOption('source', sourceLanguageCode, 'الأصل'),
-    languageOption('translation', translationLanguageCode, 'الترجمة'),
-    { mode: 'both', label: 'الكل' },
-    { mode: 'recall', label: 'استدعاء' },
+    languageOption('source', sourceLanguageCode, t('console.viewMode.source'), language, t),
+    languageOption('translation', translationLanguageCode, t('console.viewMode.translation'), language, t),
+    { mode: 'both', label: t('console.viewMode.all') },
+    { mode: 'recall', label: t('subtitles.viewMode.recallBadge') },
   ]
 
   return (
-    <div role="radiogroup" aria-label="وضع عرض الترجمة" className="flex flex-wrap gap-1.5">
+    <div role="radiogroup" aria-label={t('console.viewMode.groupLabel')} className="flex flex-wrap gap-1.5">
       {options.map(({ mode, label, ariaLabel }) => {
         const isActive = value === mode
         return (

@@ -29,6 +29,14 @@ describe('createBackup', () => {
     expect(backup.local[STORAGE_KEYS.BOOKMARKS]).toBe('{"youtube:a":{"1:abc":5}}')
   })
 
+  it('includes the interface language and the volume choice, so a restore brings them back', async () => {
+    window.localStorage.setItem(STORAGE_KEYS.LANGUAGE, '"en"')
+    window.localStorage.setItem(STORAGE_KEYS.AUDIO, '{"volume":35,"isMuted":false}')
+    const backup = await createBackup()
+    expect(backup.local[STORAGE_KEYS.LANGUAGE]).toBe('"en"')
+    expect(backup.local[STORAGE_KEYS.AUDIO]).toBe('{"volume":35,"isMuted":false}')
+  })
+
   it('includes saved subtitle file contents', async () => {
     await saveSubtitleContent('youtube:abc', 'source', 'ar.srt', 'CONTENT')
     const backup = await createBackup()
@@ -63,6 +71,20 @@ describe('parseBackup', () => {
     const backup = parseBackup(text)
     expect(backup.local).toEqual({ [STORAGE_KEYS.THEME]: '"dark"' })
     expect(({} as Record<string, unknown>).x).toBeUndefined()
+  })
+})
+
+describe('BackupError', () => {
+  it('carries a message key as well as the text, so a message shown later can follow the interface language', () => {
+    let caught: unknown
+    try {
+      parseBackup('not json {')
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(BackupError)
+    expect((caught as BackupError).key).toBe('settings.backup.error.notJson')
+    expect((caught as BackupError).message).toBe('الملف ليس بصيغة JSON صحيحة')
   })
 })
 

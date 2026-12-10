@@ -6,6 +6,7 @@ import { getVideoKey } from '@/lib/utils/videoKey'
 import { saveSubtitleContent } from '@/lib/utils/subtitleContentStore'
 import type { useSubtitleTrack } from './useSubtitleTrack'
 import type { VideoSource } from '@/types/video.types'
+import { translate, type MessageKey } from '@/lib/i18n/runtime'
 
 type SubtitleTrackHook = ReturnType<typeof useSubtitleTrack>
 
@@ -15,6 +16,8 @@ export interface BilingualUploadState {
   status: BilingualUploadStatus
   fileName: string | null
   errorMessage: string | null
+  /** Lets the message follow a change of the interface language; `errorMessage` is its text when it was created */
+  errorKey?: MessageKey | null
 }
 
 export interface UseSubtitleUploadHandlersResult {
@@ -88,7 +91,7 @@ export function useSubtitleUploadHandlers(
         const cues = await parseSubtitleFile(file)
         const { sourceCues, translationCues } = splitBilingualCues(cues)
         if (sourceCues.length === 0 && translationCues.length === 0) {
-          throw new SubtitleParseError('لم يُعثَر على نص ترجمة صالح داخل الملف')
+          throw new SubtitleParseError('subtitles.error.noBilingualText')
         }
         loadSourceCues(sourceCues, file.name)
         loadTranslationCues(translationCues, file.name)
@@ -105,9 +108,8 @@ export function useSubtitleUploadHandlers(
           }
         }
       } catch (error) {
-        const message =
-          error instanceof SubtitleParseError ? error.message : 'حدث خطأ غير متوقع أثناء قراءة الملف'
-        setBilingualUpload({ status: 'error', fileName: null, errorMessage: message })
+        const key: MessageKey = error instanceof SubtitleParseError ? error.key : 'common.unexpectedFileError'
+        setBilingualUpload({ status: 'error', fileName: null, errorMessage: translate(key), errorKey: key })
       }
     },
     [loadSourceCues, loadTranslationCues, videoSource],

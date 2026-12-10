@@ -14,6 +14,8 @@ import type { SubtitleTrackState, TrackLanguageControls, TrackOffsetControls } f
 import type { PairedSlice } from '@/lib/subtitles/pairCues'
 import type { ViewMode } from '@/types/theme.types'
 import type { SidebarPosition } from '@/hooks/useSidebarPosition'
+import { useI18n } from '@/hooks/useI18n'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
 /** حالة رفع الملف الثنائي اللغة — معزولة عن حالة كل مسار لأن ملفاً واحداً يُغذّي الاثنين معاً */
 type BilingualUploadStatus = 'idle' | 'parsing' | 'ready' | 'error'
@@ -22,6 +24,7 @@ interface BilingualUploadState {
   status: BilingualUploadStatus
   fileName: string | null
   errorMessage: string | null
+  errorKey?: MessageKey | null
 }
 
 interface ConsolePanelProps {
@@ -94,6 +97,7 @@ export function ConsolePanel({
   rememberedTranslationFileName,
   searchInputRef,
 }: ConsolePanelProps) {
+  const { t } = useI18n()
   // طي قسم الرفع/العرض/التنزيل تلقائياً بمجرد جهوزية المسارين معاً، لصالح
   // تفريغ أكبر مساحة ممكنة لقائمة النص المتزامن — وهو الغرض الأساسي من
   // اللوحة الجانبية بعد اكتمال الإعداد. يبقى القسم قابلاً للطي/الإظهار
@@ -152,33 +156,33 @@ export function ConsolePanel({
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
             <SlidersHorizontal size={12} aria-hidden="true" />
-            وضع العرض
+            {t('console.viewMode.heading')}
           </h2>
           <div className="flex flex-wrap items-center justify-end gap-1">
             <button
               type="button"
-              aria-label="فتح وضع القراءة"
-              title="وضع القراءة (T)"
+              aria-label={t('console.reading.open')}
+              title={t('console.reading.hint')}
               onClick={onOpenReading}
               className="touch-hit flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-console transition-colors hover:bg-surface-elevated hover:text-console-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
             >
               <BookOpenText size={14} aria-hidden="true" />
-              قراءة
+              {t('console.reading.label')}
             </button>
             <button
               type="button"
-              aria-label="فتح المفردات الشخصية"
+              aria-label={t('console.glossary.open')}
               onClick={onOpenGlossary}
               className="touch-hit flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
             >
               <BookMarked size={14} aria-hidden="true" />
-              المفردات
+              {t('console.glossary.label')}
             </button>
-            <IconButton aria-label="فتح إعدادات حجم ولون الترجمة" title="إعدادات الترجمة" onClick={onOpenSettings} className="h-8 w-8">
+            <IconButton aria-label={t('console.settings.open')} title={t('settings.panel.title')} onClick={onOpenSettings} className="h-8 w-8">
               <SlidersHorizontal size={14} aria-hidden="true" />
             </IconButton>
             <IconButton
-              aria-label={isUploadSectionExpanded ? 'إخفاء قسم الرفع وإعدادات العرض' : 'إظهار قسم الرفع وإعدادات العرض'}
+              aria-label={isUploadSectionExpanded ? t('console.upload.hideSection') : t('console.upload.showSection')}
               aria-expanded={isUploadSectionExpanded}
               aria-controls="upload-controls-section"
               onClick={() => setIsUploadSectionExpanded((previous) => !previous)}
@@ -191,11 +195,11 @@ export function ConsolePanel({
               )}
             </IconButton>
             <OverflowMenu
-              label="المزيد من الخيارات"
+              label={t('console.menu.more')}
               items={[
                 {
                   key: 'shortcuts',
-                  label: 'عرض اختصارات لوحة المفاتيح',
+                  label: t('console.menu.shortcuts'),
                   icon: <Keyboard size={14} aria-hidden="true" />,
                   onSelect: onOpenShortcutsHelp,
                 },
@@ -203,8 +207,8 @@ export function ConsolePanel({
                   key: 'sidebar-position',
                   label:
                     sidebarPosition === 'left'
-                      ? 'نقل اللوحة الجانبية إلى يمين الشاشة'
-                      : 'نقل اللوحة الجانبية إلى يسار الشاشة',
+                      ? t('console.menu.sidebarToRight')
+                      : t('console.menu.sidebarToLeft'),
                   icon: <ArrowLeftRight size={14} aria-hidden="true" />,
                   onSelect: onToggleSidebarPosition,
                   className: 'max-lg:hidden',
@@ -242,7 +246,7 @@ export function ConsolePanel({
                     onFileSelected={onUploadSource}
                     offsetControls={sourceControls}
                     languageControls={sourceLanguageControls}
-                    languageAriaLabel="لغة المسار الأصلي"
+                    languageAriaLabel={t('console.language.sourceTrack')}
                     rememberedFileName={rememberedSourceFileName}
                     getCurrentTime={getCurrentTime}
                     onSeek={onSeek}
@@ -254,7 +258,7 @@ export function ConsolePanel({
                     onFileSelected={onUploadTranslation}
                     offsetControls={translationControls}
                     languageControls={translationLanguageControls}
-                    languageAriaLabel="لغة مسار الترجمة"
+                    languageAriaLabel={t('console.language.translationTrack')}
                     rememberedFileName={rememberedTranslationFileName}
                     getCurrentTime={getCurrentTime}
                     onSeek={onSeek}
@@ -282,7 +286,7 @@ export function ConsolePanel({
             </span>
             <span className="flex shrink-0 items-center gap-1 text-xs text-text-muted">
               <ChevronDown size={11} aria-hidden="true" />
-              الترجمات والإعدادات
+              {t('console.upload.collapsedLabel')}
             </span>
           </button>
         )}
@@ -292,7 +296,9 @@ export function ConsolePanel({
         <div className="flex items-center gap-1.5">
           <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-console" aria-hidden="true" />
           <h2 className="text-xs font-medium text-text-muted">
-            {`المقاطع · ${isFilterActive ? `${filteredSlices.length}/${slices.length}` : slices.length}`}
+            {t('console.segments.title', {
+              count: isFilterActive ? `${filteredSlices.length}/${slices.length}` : slices.length,
+            })}
           </h2>
         </div>
 
@@ -310,13 +316,13 @@ export function ConsolePanel({
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 onKeyDown={handleSearchKeyDown}
-                placeholder="ابحث في النص… (/)"
-                aria-label="البحث داخل النص المفرَّغ"
+                placeholder={t('console.search.placeholder')}
+                aria-label={t('console.search.label')}
                 className="w-full rounded-md border border-border bg-surface-elevated py-1.5 ps-8 pe-8 text-xs text-text-primary placeholder:text-text-muted focus:border-console focus:outline-hidden focus:ring-1 focus:ring-console"
               />
               {searchQuery && (
                 <IconButton
-                  aria-label="مسح البحث"
+                  aria-label={t('common.clearSearch')}
                   onClick={() => setSearchQuery('')}
                   className="absolute inset-e-1 top-1/2 h-6 w-6 -translate-y-1/2"
                 >
@@ -325,7 +331,7 @@ export function ConsolePanel({
               )}
             </div>
             <IconButton
-              aria-label={showBookmarksOnly ? 'عرض كل الجمل' : 'عرض المفضلة فقط'}
+              aria-label={showBookmarksOnly ? t('console.bookmarks.showAll') : t('console.bookmarks.showOnly')}
               aria-pressed={showBookmarksOnly}
               onClick={() => setShowBookmarksOnly((current) => !current)}
               className={cn('h-8 w-8 shrink-0', showBookmarksOnly && 'bg-console/15 text-console')}
@@ -390,6 +396,7 @@ interface BilingualFileRowProps {
  * لأنه يُغذّي كليهما معاً ولا ينتمي لأحدهما دون الآخر
  */
 function BilingualFileRow({ state, onFileSelected }: BilingualFileRowProps) {
+  const { t } = useI18n()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
@@ -399,14 +406,14 @@ function BilingualFileRow({ state, onFileSelected }: BilingualFileRowProps) {
     if (file) onFileSelected(file)
   }
 
-  const { status, fileName, errorMessage } = state
+  const { status, fileName, errorMessage, errorKey } = state
 
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-console/40 bg-console/5 px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <Languages size={13} className="shrink-0 text-console" aria-hidden="true" />
-          <span className="truncate text-[13px] font-medium text-text-primary">ملف ثنائي اللغة</span>
+          <span className="truncate text-[13px] font-medium text-text-primary">{t('console.bilingual.title')}</span>
         </div>
 
         <button
@@ -422,7 +429,7 @@ function BilingualFileRow({ state, onFileSelected }: BilingualFileRowProps) {
           type="file"
           accept={SUBTITLE_FILE_ACCEPT}
           className="sr-only"
-          aria-label="رفع ملف ترجمة ثنائي اللغة"
+          aria-label={t('console.bilingual.fileLabel')}
           onChange={handleChange}
         />
       </div>
@@ -430,24 +437,24 @@ function BilingualFileRow({ state, onFileSelected }: BilingualFileRowProps) {
       {status === 'ready' && fileName && (
         <p className="flex min-w-0 items-center gap-1 truncate text-xs text-success">
           <CheckCircle2 size={11} className="shrink-0" aria-hidden="true" />
-          <span className="truncate">{fileName}</span>
+          <span dir="auto" className="truncate">{fileName}</span>
         </p>
       )}
       {status === 'parsing' && (
         <p className="flex items-center gap-1 text-xs text-text-muted">
           <Loader2 size={11} className="animate-spin" aria-hidden="true" />
-          جارٍ التحليل...
+          {t('console.parsing')}
         </p>
       )}
       {status === 'error' && errorMessage && (
         <p role="alert" className="flex min-w-0 items-center gap-1 truncate text-xs text-error">
           <XCircle size={11} className="shrink-0" aria-hidden="true" />
-          <span className="truncate">{errorMessage}</span>
+          <span className="truncate">{errorKey ? t(errorKey) : errorMessage}</span>
         </p>
       )}
       {status === 'idle' && (
         <p className="text-xs text-text-muted">
-          ملف واحد بسطرين لكل مقطع — يُملأ المساران معاً تلقائياً
+          {t('console.bilingual.hint')}
         </p>
       )}
     </div>

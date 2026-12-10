@@ -6,6 +6,7 @@ import { WatchHistoryList } from '@/components/video/WatchHistoryList'
 import { LearningStatsCard } from '@/components/video/LearningStatsCard'
 import { OnboardingGuide } from './OnboardingGuide'
 import type { VideoSource } from '@/types/video.types'
+import { useI18n } from '@/hooks/useI18n'
 
 interface PreLoadScreenProps {
   onVideoSourceSelected: (source: VideoSource) => void
@@ -25,6 +26,7 @@ interface PreLoadScreenProps {
  * على أي من المرحلتين دون الأخرى
  */
 export function PreLoadScreen({ onVideoSourceSelected, pendingLocalFileName, onSelectLocalFromHistory }: PreLoadScreenProps) {
+  const { t } = useI18n()
   return (
     <div className="relative flex min-h-screen flex-col">
       <BackgroundFX />
@@ -39,13 +41,13 @@ export function PreLoadScreen({ onVideoSourceSelected, pendingLocalFileName, onS
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-console opacity-75" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-console" />
               </span>
-              ابدأ جلسة جديدة
+              {t('app.startSession')}
             </div>
             <h1 className="text-gradient-hero text-3xl font-bold leading-tight tracking-tight sm:text-4xl sm:leading-10">
-              مترجم يوتيوب المزدوج
+              {t('app.name')}
             </h1>
             <p className="mt-2 text-sm text-text-secondary sm:mt-2.5 sm:text-base">
-              شاهد أي فيديو مع ترجمتين متزامنتين، جنباً إلى جنب
+              {t('app.tagline')}
             </p>
           </div>
           <WatchHistoryList

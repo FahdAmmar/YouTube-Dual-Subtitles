@@ -159,6 +159,25 @@ export async function deleteSubtitleContentForVideo(videoKey: string): Promise<v
   }
 }
 
+/**
+ * Empties the store: part of "reset app data". Quiet on failure like the rest of the file, but it says whether
+ * it worked, so the caller can tell the learner when something was left behind.
+ */
+export async function clearSubtitleContent(): Promise<boolean> {
+  if (!isIndexedDbAvailable()) return true
+
+  try {
+    const db = await openDatabase()
+    const tx = db.transaction(STORE_NAME, 'readwrite')
+    tx.objectStore(STORE_NAME).clear()
+    await awaitTransaction(tx)
+    db.close()
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** كل الملفات المحفوظة — لتصدير نسخة احتياطية؛ يعيد [] عند أي فشل، بنفس فلسفة بقية الملف */
 export async function getAllSubtitleFiles(): Promise<StoredSubtitleFile[]> {
   if (!isIndexedDbAvailable()) return []

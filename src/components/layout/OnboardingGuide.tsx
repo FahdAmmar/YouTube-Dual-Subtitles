@@ -7,19 +7,21 @@ import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useWatchHistoryEntries } from '@/hooks/useWatchHistory'
 import { STORAGE_KEYS } from '@/constants/theme.constants'
 import { YT_DLP_COMMAND } from '@/constants/subtitleHelp'
+import { useI18n } from '@/hooks/useI18n'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
-const STEPS: readonly { title: string; body: string }[] = [
+const STEPS: readonly { titleKey: MessageKey; bodyKey: MessageKey }[] = [
   {
-    title: 'اختر الفيديو',
-    body: 'الصق رابط يوتيوب أو Vimeo في الحقل أعلاه، أو افتح ملف فيديو من جهازك.',
+    titleKey: 'app.onboarding.step1.title',
+    bodyKey: 'app.onboarding.step1.body',
   },
   {
-    title: 'أضف ملف الترجمة',
-    body: 'اسحب ملف ‎.srt أو ‎.vtt أو ‎.ass إلى الصفحة، أو الصق نص الترجمة. ارفع ملفاً لكل لغة، أو ملفاً واحداً ثنائي اللغة.',
+    titleKey: 'app.onboarding.step2.title',
+    bodyKey: 'app.onboarding.step2.body',
   },
   {
-    title: 'تعلّم من الكلمات',
-    body: 'انقر أي كلمة في الترجمة لتعرف معناها، واحفظها في مفرداتك، ثم راجعها لاحقاً بالتكرار المتباعد.',
+    titleKey: 'app.onboarding.step3.title',
+    bodyKey: 'app.onboarding.step3.body',
   },
 ]
 
@@ -29,6 +31,7 @@ const STEPS: readonly { title: string; body: string }[] = [
  * dismissed it or has already watched something, and a small button brings it back.
  */
 export function OnboardingGuide() {
+  const { t } = useI18n()
   const [isDismissed, setIsDismissed] = useLocalStorage<boolean>(STORAGE_KEYS.ONBOARDING_DISMISSED, false)
   const [isReopened, setIsReopened] = useState(false)
   const { entries } = useWatchHistoryEntries()
@@ -49,7 +52,7 @@ export function OnboardingGuide() {
           className="flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs text-text-secondary transition-colors hover:text-console focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         >
           <BookOpen size={13} aria-hidden="true" />
-          دليل البدء
+          {t('app.onboarding.reopen')}
         </button>
       </div>
     )
@@ -58,15 +61,15 @@ export function OnboardingGuide() {
   return (
     <Card className="mt-6 flex flex-col gap-4 p-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-base font-bold text-text-primary">ابدأ في ثلاث خطوات</h2>
-        <IconButton aria-label="إغلاق الدليل" onClick={dismiss}>
+        <h2 className="text-base font-bold text-text-primary">{t('app.onboarding.heading')}</h2>
+        <IconButton aria-label={t('app.onboarding.close')} onClick={dismiss}>
           <X size={17} aria-hidden="true" />
         </IconButton>
       </div>
 
       <ol className="flex flex-col gap-3">
         {STEPS.map((step, index) => (
-          <li key={step.title} className="flex items-start gap-3">
+          <li key={step.titleKey} className="flex items-start gap-3">
             <span
               aria-hidden="true"
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-console/15 font-mono text-xs font-semibold text-console"
@@ -74,8 +77,8 @@ export function OnboardingGuide() {
               {index + 1}
             </span>
             <div className="flex flex-col gap-0.5">
-              <p className="text-sm font-semibold text-text-primary">{step.title}</p>
-              <p className="text-sm leading-relaxed text-text-secondary">{step.body}</p>
+              <p className="text-sm font-semibold text-text-primary">{t(step.titleKey)}</p>
+              <p className="text-sm leading-relaxed text-text-secondary">{t(step.bodyKey)}</p>
             </div>
           </li>
         ))}
@@ -83,23 +86,21 @@ export function OnboardingGuide() {
 
       <details className="rounded-md border border-border p-3 text-sm">
         <summary className="cursor-pointer font-medium text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console">
-          كيف أحصل على ملف الترجمة؟
+          {t('app.onboarding.howTitle')}
         </summary>
         <div className="mt-3 flex flex-col gap-2 leading-relaxed text-text-secondary">
-          <p>
-            التطبيق لا يجلب الترجمات من يوتيوب بنفسه، وملفات الترجمة تبقى على جهازك ولا تُرفع إلى أي خادم.
-          </p>
-          <p>لفيديو يوتيوب: نزّل ترجمته بأداة مثل yt-dlp، مثلاً (غيّر اللغات إلى ما تحتاجه):</p>
+          <p>{t('app.onboarding.how.privacy')}</p>
+          <p>{t('app.onboarding.how.youtube')}</p>
           <code dir="ltr" className="block overflow-x-auto rounded-md bg-surface-elevated p-2 font-mono text-xs text-text-primary">
             {YT_DLP_COMMAND}
           </code>
-          <p>لفيلم أو مسلسل: استخدم ملف الترجمة المرافق للفيديو، أو ملفاً ثنائي اللغة إن توفر.</p>
-          <p>لا تملك ملفاً للغة الثانية؟ ارفع الأولى الآن وأضف الثانية متى توفرت.</p>
+          <p>{t('app.onboarding.how.movie')}</p>
+          <p>{t('app.onboarding.how.second')}</p>
         </div>
       </details>
 
       <Button variant="secondary" size="sm" onClick={dismiss} className="w-fit">
-        فهمت، أخفِ الدليل
+        {t('app.onboarding.dismiss')}
       </Button>
     </Card>
   )

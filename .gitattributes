@@ -1,0 +1,6 @@
+# Let git normalise line endings: text files are stored with LF and checked out with the platform's own endings.
+* text=auto
+*.png binary
+*.webp binary
+*.woff2 binary
+*.ico binary

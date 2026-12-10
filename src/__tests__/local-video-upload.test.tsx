@@ -2,8 +2,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import App from '../App'
 import { installMockYouTubeApi } from './testHelpers/mockYouTubePlayer'
+import { STORAGE_KEYS } from '@/constants/theme.constants'
 
 beforeEach(() => {
+  window.localStorage.clear()
+  window.localStorage.setItem(STORAGE_KEYS.LANGUAGE, '"ar"')
   installMockYouTubeApi()
 })
 

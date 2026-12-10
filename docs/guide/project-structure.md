@@ -40,15 +40,18 @@ Fonts (IBM Plex Sans, Sans Arabic, and Mono) are self-hosted under the SIL Open 
 │   │   ├── console/             # Transcript list, glossary, word card, upload rows
 │   │   ├── reading/             # Reading-mode cards, dock, and tools
 │   │   ├── settings/            # Settings, backup/restore, storage usage, voice picker
-│   │   ├── system/              # Error boundary, drag-and-drop overlay
+│   │   ├── system/              # Error boundary and screens, storage toast, drag-and-drop overlay
 │   │   └── ui/                  # Generic, reusable primitives only
 │   ├── hooks/                   # One behavior per hook (players, clocks, persistence, shortcuts)
 │   ├── context/                 # Cross-cutting UI state: theme, subtitle settings, current video
+│   ├── i18n/locales/            # Message catalogs: ar/ and en/, one file per domain (lazy chunks)
 │   ├── constants/               # Keyboard shortcuts, supported languages, theme tokens
 │   ├── types/                   # Shared TypeScript types
 │   ├── styles/                  # Additional stylesheets
 │   ├── lib/                     # Pure, framework-free logic — independently testable
 │   │   ├── subtitles/           # SRT/VTT/ASS parsers, cue pairing, word timing, sync math
+│   │   ├── i18n/                # Interface language store, translator, supported languages
+│   │   ├── audio/               # Volume/mute model, saved preference, per-source drivers
 │   │   ├── utils/               # Storage, backup, vocabulary, review scheduling, exports, word lookup
 │   │   ├── dictionary/          # Wiktionary grammar reader (article, plural, verb forms, lemma)
 │   │   ├── youtube/ vimeo/      # URL parsing and player-specific helpers
@@ -69,7 +72,7 @@ Fonts (IBM Plex Sans, Sans Arabic, and Mono) are self-hosted under the SIL Open 
 ├── public/                      # Fonts, icons, manifest assets, robots.txt, og-image
 ├── .github/workflows/
 │   └── ci.yml                   # Type-check, lint, tests, build, e2e on every push/PR
-├── index.html                   # Entry page (HTML metadata, font preloads, inline theme script)
+├── index.html                   # Entry page (HTML metadata, font preloads, inline theme and language script)
 ├── vite.config.ts               # React plugin, PWA, build-time CSP, and share-metadata plugins
 ├── vitest.config.ts             # Test setup (jsdom environment, path aliases)
 ├── vercel.json                  # Vercel build settings, security and caching headers

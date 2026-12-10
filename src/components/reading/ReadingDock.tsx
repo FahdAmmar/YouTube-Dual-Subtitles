@@ -9,6 +9,7 @@ import { formatPlaybackRate } from '@/lib/utils/formatPlaybackRate'
 import { YT_PLAYER_STATE } from '@/types/youtube.types'
 import type { UseVideoPlayerResult } from '@/hooks/useVideoPlayer'
 import type { PairedSlice } from '@/lib/subtitles/pairCues'
+import { useI18n } from '@/hooks/useI18n'
 
 const SPEED_STEP = 0.25
 const SEEK_STEP_SECONDS = 0.5
@@ -36,6 +37,7 @@ function SkipIcon({ direction }: { direction: 'back' | 'forward' }) {
 
 /** Slim progress bar and transport controls, laid out like the rest of the RTL interface */
 export function ReadingDock({ player, slices, currentIndex, onSeekToSlice, isToolsOpen, onToggleTools }: ReadingDockProps) {
+  const { t, dir } = useI18n()
   const isPlaying = player.playerState === YT_PLAYER_STATE.PLAYING
   const time = usePlayerTime(player.getCurrentTime)
   const [draggedTime, setDraggedTime] = useState<number | null>(null)
@@ -43,7 +45,7 @@ export function ReadingDock({ player, slices, currentIndex, onSeekToSlice, isToo
   const duration = Math.max(player.duration, 0)
   const shownTime = duration > 0 ? Math.min(draggedTime ?? time, duration) : (draggedTime ?? time)
   const progressPercent = duration > 0 ? (shownTime / duration) * 100 : 0
-  const isRtl = document.documentElement.dir === 'rtl'
+  const isRtl = dir === 'rtl'
 
   function commitSeek() {
     if (draggedTime === null) return
@@ -81,7 +83,7 @@ export function ReadingDock({ player, slices, currentIndex, onSeekToSlice, isToo
           </span>
           <input
             type="range"
-            aria-label="موضع التشغيل"
+            aria-label={t('reading.dock.position')}
             min={0}
             max={duration || 0}
             step={SEEK_STEP_SECONDS}
@@ -102,7 +104,7 @@ export function ReadingDock({ player, slices, currentIndex, onSeekToSlice, isToo
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <div className="flex items-center gap-1">
             <IconButton
-              aria-label="أدوات القراءة"
+              aria-label={t('reading.tools.label')}
               aria-expanded={isToolsOpen}
               onClick={onToggleTools}
               className="h-9 w-9 lg:hidden"
@@ -116,19 +118,19 @@ export function ReadingDock({ player, slices, currentIndex, onSeekToSlice, isToo
 
           <div className="flex items-center gap-1 sm:gap-2">
             <IconButton
-              aria-label="المقطع السابق"
+              aria-label={t('reading.dock.previous')}
               onClick={() => goToLine(currentIndex - 1)}
               disabled={!hasLines}
               className="hidden h-10 w-10 sm:inline-flex"
             >
-              <SkipForward size={18} aria-hidden="true" />
+              {isRtl ? <SkipForward size={18} aria-hidden="true" /> : <SkipBack size={18} aria-hidden="true" />}
             </IconButton>
-            <IconButton aria-label={`رجوع ${DOUBLE_TAP_SEEK_SECONDS} ثوانٍ`} onClick={() => skip(-DOUBLE_TAP_SEEK_SECONDS)} className="h-11 w-11">
+            <IconButton aria-label={t('reading.dock.back', { seconds: DOUBLE_TAP_SEEK_SECONDS })} onClick={() => skip(-DOUBLE_TAP_SEEK_SECONDS)} className="h-11 w-11">
               <SkipIcon direction="back" />
             </IconButton>
             <button
               type="button"
-              aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
+              aria-label={isPlaying ? t('common.pause') : t('common.play')}
               onClick={isPlaying ? player.pause : player.play}
               disabled={!player.isReady}
               className="flex h-12 w-12 items-center justify-center rounded-full text-text-primary transition-[background-color,transform] hover:bg-surface-elevated active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console disabled:opacity-45"
@@ -139,22 +141,22 @@ export function ReadingDock({ player, slices, currentIndex, onSeekToSlice, isToo
                 <Play size={28} className="fill-current" aria-hidden="true" />
               )}
             </button>
-            <IconButton aria-label={`تقديم ${DOUBLE_TAP_SEEK_SECONDS} ثوانٍ`} onClick={() => skip(DOUBLE_TAP_SEEK_SECONDS)} className="h-11 w-11">
+            <IconButton aria-label={t('reading.dock.forward', { seconds: DOUBLE_TAP_SEEK_SECONDS })} onClick={() => skip(DOUBLE_TAP_SEEK_SECONDS)} className="h-11 w-11">
               <SkipIcon direction="forward" />
             </IconButton>
             <IconButton
-              aria-label="المقطع التالي"
+              aria-label={t('reading.dock.next')}
               onClick={() => goToLine(currentIndex + 1)}
               disabled={!hasLines}
               className="hidden h-10 w-10 sm:inline-flex"
             >
-              <SkipBack size={18} aria-hidden="true" />
+              {isRtl ? <SkipBack size={18} aria-hidden="true" /> : <SkipForward size={18} aria-hidden="true" />}
             </IconButton>
           </div>
 
-          <div className="flex items-center justify-end gap-0.5" role="group" aria-label="سرعة التشغيل">
+          <div className="flex items-center justify-end gap-0.5" role="group" aria-label={t('reading.dock.speed')}>
             <IconButton
-              aria-label="إبطاء التشغيل"
+              aria-label={t('reading.dock.slower')}
               onClick={() => changeSpeed(-SPEED_STEP)}
               disabled={player.playbackRate <= MIN_PLAYBACK_RATE}
               className="h-8 w-8 sm:h-9 sm:w-9"
@@ -163,7 +165,7 @@ export function ReadingDock({ player, slices, currentIndex, onSeekToSlice, isToo
             </IconButton>
             <button
               type="button"
-              aria-label="إعادة السرعة إلى 1×"
+              aria-label={t('reading.dock.resetSpeed')}
               onClick={() => player.setPlaybackRate(1)}
               className="min-w-11 rounded-md px-1 py-1.5 font-mono text-sm tabular-nums text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
               dir="ltr"
@@ -171,7 +173,7 @@ export function ReadingDock({ player, slices, currentIndex, onSeekToSlice, isToo
               {formatPlaybackRate(player.playbackRate)}
             </button>
             <IconButton
-              aria-label="تسريع التشغيل"
+              aria-label={t('reading.dock.faster')}
               onClick={() => changeSpeed(SPEED_STEP)}
               disabled={player.playbackRate >= MAX_PLAYBACK_RATE}
               className="h-8 w-8 sm:h-9 sm:w-9"

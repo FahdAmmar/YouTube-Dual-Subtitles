@@ -1,0 +1,28 @@
+import type { arShortcuts } from '../ar/shortcuts'
+
+export const enShortcuts: Record<keyof typeof arShortcuts, string> = {
+  'shortcuts.togglePlayPause': 'Play / pause',
+  'shortcuts.prevScene': 'Previous segment',
+  'shortcuts.nextScene': 'Next segment',
+  'shortcuts.volumeUp': 'Volume up',
+  'shortcuts.toggleMute': 'Mute / unmute',
+  'shortcuts.volumeDown': 'Volume down',
+  'shortcuts.speedUp': 'Speed up playback (+0.5×)',
+  'shortcuts.slowDown': 'Slow down playback (−0.5×)',
+  'shortcuts.resetSpeed': 'Reset speed (1×)',
+  'shortcuts.fullscreen': 'Toggle fullscreen',
+  'shortcuts.restartScene': 'Restart the current segment from its beginning',
+  'shortcuts.repeat2': 'Repeat the current segment twice',
+  'shortcuts.repeat3': 'Repeat the current segment three times',
+  'shortcuts.repeat4': 'Repeat the current segment four times',
+  'shortcuts.help': 'Show / hide the shortcuts panel',
+  'shortcuts.focusSearch': 'Focus the transcript search field',
+  'shortcuts.translationReveal': 'Reveal / hide the translation in recall mode',
+  'shortcuts.bookmark': 'Add / remove the current sentence from favorites',
+  'shortcuts.readingMode': 'Open / close reading mode (text synced with the audio)',
+  'shortcuts.category.playback': 'Playback',
+  'shortcuts.category.navigation': 'Navigation & repeat',
+  'shortcuts.category.general': 'General',
+  'shortcuts.panel.title': 'Keyboard shortcuts',
+  'shortcuts.panel.close': 'Close the shortcuts panel',
+}

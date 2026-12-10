@@ -1,7 +1,9 @@
 import { Captions, Home } from 'lucide-react'
 import { ThemeToggle } from '@/components/settings/ThemeToggle'
+import { LanguageSwitcher } from '@/components/settings/LanguageSwitcher'
 import { IconButton } from '@/components/ui/IconButton'
 import { ConnectionBadge } from '@/components/system/ConnectionBadge'
+import { useI18n } from '@/hooks/useI18n'
 
 interface HeaderProps {
   /**
@@ -28,6 +30,7 @@ interface HeaderProps {
  * متكرر، وقد كان متاحاً سابقاً فقط من زر تهدّم فوق الفيديو نفسه
  */
 export function Header({ onGoHome }: HeaderProps) {
+  const { t } = useI18n()
   return (
     <header className="glass-subtle relative z-30 flex h-12 shrink-0 items-center justify-between border-b border-border/60 px-3.5 sm:px-5">
       <div className="flex items-center gap-2.5">
@@ -49,13 +52,14 @@ export function Header({ onGoHome }: HeaderProps) {
         {onGoHome && (
           <IconButton
             onClick={onGoHome}
-            aria-label="العودة إلى الشاشة الرئيسية"
-            title="العودة إلى الشاشة الرئيسية"
+            aria-label={t('app.goHome')}
+            title={t('app.goHome')}
             className="hover:text-console"
           >
             <Home size={19} aria-hidden="true" />
           </IconButton>
         )}
+        <LanguageSwitcher />
         <ThemeToggle />
       </div>
     </header>

@@ -36,30 +36,41 @@
         } catch (error) {
           document.documentElement.setAttribute('data-theme', 'dark')
         }
+        // Same for the interface language: lang/dir follow a saved choice, so an English user never sees a
+        // right-to-left flash. The key must match STORAGE_KEYS.LANGUAGE (guarded by src/lib/i18n/bootScript.test.ts)
+        try {
+          var language = JSON.parse(localStorage.getItem('ydc:interface-language'))
+          if (language === 'en' || language === 'ar') {
+            document.documentElement.lang = language
+            document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr'
+          }
+        } catch (error) {
+          // No saved choice (or storage is blocked): the page keeps lang="ar" dir="rtl" until the app starts
+        }
       })()
     </script>
     <meta
       name="description"
-      content="شاهد فيديوهات يوتيوب مع ترجمتين متزامنتين بلغتين مختلفتين في آن واحد — أداة مثالية لتعلم اللغات ومقارنة الترجمات."
+      content="شاهد فيديوهات يوتيوب مع ترجمتين متزامنتين بلغتين مختلفتين في آن واحد — أداة مثالية لتعلم اللغات ومقارنة الترجمات. | Watch YouTube, Vimeo or local videos with two synchronized subtitle tracks at once: a tool for learning languages and comparing translations."
     />
-    <meta property="og:title" content="مترجم يوتيوب المزدوج" />
+    <meta property="og:title" content="مترجم يوتيوب المزدوج | YouTube Dual Subtitles" />
     <meta
       property="og:description"
-      content="شاهد فيديوهات يوتيوب مع ترجمتين متزامنتين بلغتين مختلفتين في آن واحد."
+      content="شاهد فيديوهات يوتيوب مع ترجمتين متزامنتين بلغتين مختلفتين في آن واحد. | Watch videos with two synchronized subtitle tracks in two languages at once."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="مترجم يوتيوب المزدوج" />
+    <meta name="twitter:title" content="مترجم يوتيوب المزدوج | YouTube Dual Subtitles" />
     <meta
       name="twitter:description"
-      content="شاهد فيديوهات يوتيوب مع ترجمتين متزامنتين بلغتين مختلفتين في آن واحد."
+      content="شاهد فيديوهات يوتيوب مع ترجمتين متزامنتين بلغتين مختلفتين في آن واحد. | Watch videos with two synchronized subtitle tracks in two languages at once."
     />
     <meta name="twitter:image" content="/og-image.png" />
 
-    <title>مترجم يوتيوب المزدوج | ترجمتان متزامنتان بلغتين مختلفتين</title>
+    <title>مترجم يوتيوب المزدوج | YouTube Dual Subtitles</title>
   </head>
   <body>
     <div id="root"></div>

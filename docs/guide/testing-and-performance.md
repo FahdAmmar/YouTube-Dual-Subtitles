@@ -14,7 +14,9 @@ Three complementary layers:
 
 The e2e check runs four scenarios (dark/light × desktop/mobile) in real Chrome via `npm run build && npm run e2e`. jsdom has no layout engine, so any bug that only shows on screen (wrapping, overlap, contrast, scroll position) is covered here, not only in unit tests.
 
-`npm run e2e:screens` adds axe checks of the home, settings, vocabulary and review screens (not part of CI yet).
+`node e2e/youtube-embed.mjs` (after a build) checks the YouTube embed path in real Chrome: the iframe and its `Referer`, the CSP, the custom controls, subtitle sync, switching videos, each YouTube error code, and recovery after a failed API load. By default YouTube is answered by a local stand-in, so it needs no network but cannot prove YouTube itself plays a video; add `--live` on a machine with internet to run the same checks against the real `youtube.com`.
+
+`npm run e2e:screens` adds axe checks of the home, settings, vocabulary and review screens (CI runs it right after `npm run e2e`).
 
 Every push and pull request runs the full quality gate (type-check, lint, tests, build, e2e) in GitHub Actions.
 

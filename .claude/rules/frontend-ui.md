@@ -10,8 +10,10 @@ paths:
 # Frontend UI Conventions
 
 Stack: React 18, Tailwind CSS 4 (CSS-first), Framer Motion through `LazyMotion`. The interface is
-Arabic and right-to-left (`<html lang="ar" dir="rtl">`); an interface translation is a planned
-project, so keep user-facing text easy to find and do not scatter it through logic.
+available in English and Arabic: `<html lang dir>` follows the language (`ar`/`rtl`, `en`/`ltr`), chosen in the header
+or Settings and saved. Every user-facing string lives in `src/i18n/locales/{ar,en}` and is read with `useI18n().t`
+(or `translate()` outside React); never hard-code text, never store a translated string, never compare against one.
+See `docs/guide/interface-language-and-audio.md`.
 
 ## Theming and colour
 
@@ -39,7 +41,8 @@ project, so keep user-facing text easy to find and do not scatter it through log
   that belongs to the watched video lives in `WatchScreen` and is dropped when the user goes back to the start screen.
 - Never use `dangerouslySetInnerHTML`; subtitle text and dictionary results are untrusted.
 - Every data-driven view has three states designed on purpose: loading, empty, error. Unexpected render errors are
-  caught by `components/system/ErrorBoundary.tsx`.
+  caught by `components/system/ErrorBoundary.tsx`: the root boundary shows `AppErrorScreen` (reload, download a
+  backup, reset data), and each lazy panel in `WatchScreen` has its own boundary with a `fallback` and `resetKeys`.
 
 ## Motion
 

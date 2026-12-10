@@ -45,6 +45,10 @@ everything (including subtitle files) stays in the browser (`localStorage` + `In
 - Word lookup: `lookupWord` (`lib/utils/wordLookup.ts`) merges MyMemory (translation), Wiktionary REST (meanings) and
   `lib/dictionary/` (German article/plural/verb forms/lemma from the Wikimedia Action API on `en.wiktionary.org`, the host the CSP already allows).
   Bump `CACHE_VERSION` in `lookupCache.ts` whenever `WordLookupResult` gains data older cached entries lack.
+- Interface language: `src/lib/i18n/` (store, translator) + `src/i18n/locales/{ar,en}` (typed catalogs, one chunk per
+  language) + `useI18n()`. Every UI string is a catalog key; both catalogs must define the same keys (`catalogs.test.ts`).
+- Volume/mute: one model for all players (`src/lib/audio/`, `useAudioControls`), a driver per source; the control bar
+  renders the player's state (`VolumeControl`) and the choice is saved (`ydc:audio`).
 - `src/context/` — cross-cutting UI state only (theme, subtitle settings). Don't reach
   for context for state that's local to one feature.
 - `src/__tests__/` — one file per behavior/bug, named after what it verifies.

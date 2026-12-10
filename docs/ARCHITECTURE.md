@@ -52,7 +52,7 @@ Runtime dependencies are deliberately few: React, React DOM, Framer Motion, Luci
 │   │   ├── reading/       reading mode: cards, dock, tools, now-playing card
 │   │   ├── subtitles/     draggable subtitle lines, clickable words, quick controls, sync controls
 │   │   ├── settings/      settings, backup, storage usage, voice picker
-│   │   ├── system/        error boundary, drop overlay
+│   │   ├── system/        error screens and boundaries, storage-failure toast, drop overlay
 │   │   └── ui/            generic, reusable primitives only
 │   ├── hooks/             one behaviour per hook (players, clocks, persistence, shortcuts…)
 │   ├── lib/

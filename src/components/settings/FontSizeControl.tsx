@@ -1,6 +1,7 @@
 import { Slider } from '@/components/ui/Slider'
 import { ColorPicker } from '@/components/ui/ColorPicker'
 import type { SubtitleStyleSettings } from '@/types/theme.types'
+import { useI18n } from '@/hooks/useI18n'
 
 interface TrackStyleControlProps {
   trackTitle: string
@@ -23,6 +24,7 @@ export function TrackStyleControl({
   style,
   onChange,
 }: TrackStyleControlProps) {
+  const { t } = useI18n()
   const fontSizeId = `font-size-${trackTitle}`
   const colorId = `font-color-${trackTitle}`
 
@@ -32,7 +34,7 @@ export function TrackStyleControl({
 
       <Slider
         id={fontSizeId}
-        label="حجم الخط"
+        label={t('settings.fontSize')}
         valueLabel={`${style.fontSize}px`}
         min={MIN_FONT_SIZE}
         max={MAX_FONT_SIZE}
@@ -43,7 +45,7 @@ export function TrackStyleControl({
 
       <ColorPicker
         id={colorId}
-        label="لون النص"
+        label={t('settings.textColor')}
         value={style.color}
         onChange={(color) => onChange({ color })}
       />

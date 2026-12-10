@@ -1,5 +1,6 @@
 import { AudioLines } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
+import { useI18n } from '@/hooks/useI18n'
 
 interface NowPlayingCardProps {
   title: string
@@ -11,6 +12,7 @@ const BAR_DELAYS_MS = [0, 180, 360, 90, 270]
 
 /** Stands in for the video when a local file is played as audio only */
 export function NowPlayingCard({ title, isPlaying, className }: NowPlayingCardProps) {
+  const { t } = useI18n()
   return (
     <div
       className={cn(
@@ -35,7 +37,7 @@ export function NowPlayingCard({ title, isPlaying, className }: NowPlayingCardPr
       </p>
       <p className="flex items-center gap-1.5 font-mono text-xs text-text-secondary">
         <AudioLines size={12} aria-hidden="true" />
-        صوت فقط
+        {t('reading.audioOnly')}
       </p>
     </div>
   )

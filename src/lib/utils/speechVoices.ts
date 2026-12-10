@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@/constants/theme.constants'
+import { getLanguage } from '@/lib/i18n/runtime'
 
 /** خريطة: رمز اللغة الأساسي (مثل "de") → voiceURI للصوت المختار لها */
 type VoicePreferences = Record<string, string>
@@ -88,7 +89,7 @@ export function saveSpeechRate(rate: number): void {
 export function describeVoiceLanguage(tag: string): string {
   const normalized = tag.replace('_', '-')
   try {
-    return new Intl.DisplayNames(['ar'], { type: 'language' }).of(normalized) ?? tag
+    return new Intl.DisplayNames([getLanguage()], { type: 'language' }).of(normalized) ?? tag
   } catch {
     return tag
   }

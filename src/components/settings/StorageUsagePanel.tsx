@@ -1,6 +1,7 @@
 import { useStorageUsageEstimate } from '@/hooks/useStorageUsageEstimate'
 import { useWatchHistoryEntries } from '@/hooks/useWatchHistory'
 import { formatBytes } from '@/lib/utils/formatBytes'
+import { useI18n } from '@/hooks/useI18n'
 
 interface StorageUsagePanelProps {
   /** فتح لوحة الإعدادات فعلياً — يُستخدم لتأجيل قياس المساحة حتى الحاجة الفعلية فقط */
@@ -18,6 +19,7 @@ interface StorageUsagePanelProps {
  * بالإشارة إليه بدل تكرار نفس المنطق في مكانين
  */
 export function StorageUsagePanel({ isOpen }: StorageUsagePanelProps) {
+  const { t, tp } = useI18n()
   const estimate = useStorageUsageEstimate(isOpen)
   const { entries } = useWatchHistoryEntries()
 
@@ -30,12 +32,12 @@ export function StorageUsagePanel({ isOpen }: StorageUsagePanelProps) {
 
   return (
     <div className="flex flex-col gap-2 border-s-4 border-border ps-4">
-      <h3 className="text-sm font-semibold text-text-primary">مساحة التخزين</h3>
+      <h3 className="text-sm font-semibold text-text-primary">{t('settings.storage.title')}</h3>
 
       <div
         className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated"
         role="progressbar"
-        aria-label="نسبة مساحة التخزين المستخدمة من حصة المتصفح"
+        aria-label={t('settings.storage.usageLabel')}
         aria-valuenow={Math.round(usedPercent)}
         aria-valuemin={0}
         aria-valuemax={100}
@@ -47,12 +49,14 @@ export function StorageUsagePanel({ isOpen }: StorageUsagePanelProps) {
       </div>
 
       <p className="font-mono text-xs text-text-muted">
-        {formatBytes(estimate.usageBytes)} مستخدَمة من {formatBytes(estimate.quotaBytes)} متاحة ·{' '}
-        {entries.length} فيديو في السجل
+        {tp('settings.storage.usage', entries.length, {
+          used: formatBytes(estimate.usageBytes),
+          quota: formatBytes(estimate.quotaBytes),
+        })}
       </p>
 
       <p className="text-xs text-text-muted">
-        لحذف البيانات المحفوظة، استخدم زر «مسح الكل» في قائمة سجل المشاهدات
+        {t('settings.storage.hint')}
       </p>
     </div>
   )

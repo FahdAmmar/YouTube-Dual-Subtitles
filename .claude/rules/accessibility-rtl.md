@@ -44,9 +44,11 @@ The target is WCAG 2.x A/AA. `npm run e2e` and `npm run e2e:screens` run axe-cor
 
 ## Right-to-left
 
-- The document is `dir="rtl"`. Prefer logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`,
+- The document is `dir="rtl"` in Arabic and `dir="ltr"` in English: never assume one. Prefer logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`,
   `text-start`, `text-end`) over `ml-*`, `mr-*`, `left-*`, `right-*`, `text-left`, `text-right`.
 - Numbers around " / " inside RTL text swap places: wrap them in `dir="ltr"`.
 - Subtitle lines can be in either direction regardless of the interface: `SubtitleLine` renders them with
   `dir="auto"`. Never assume the interface direction for subtitle text.
+- Directional icons (back, next, chevrons) must point the right way in both directions: choose the icon from
+  `useI18n().dir`, or flip it with `ltr:rotate-180` / `rtl:rotate-180`. Animated panels read `dir` for the side they enter from.
 - Check new UI in both directions of content (Arabic and Latin text in the same row) and at phone width.

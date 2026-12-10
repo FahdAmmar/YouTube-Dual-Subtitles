@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils/cn'
 import { READING_FONT_SCALES, type ReadingPrefs } from '@/lib/utils/readingPrefs'
 import type { CopyScope } from '@/lib/subtitles/formatTranscript'
 import type { ViewMode } from '@/types/theme.types'
+import { useI18n } from '@/hooks/useI18n'
 
 interface ReadingToolsProps {
   className?: string
@@ -54,6 +55,7 @@ function ToolButton({ label, onClick, isPressed, disabled, children }: ToolButto
 }
 
 export function ReadingTools(props: ReadingToolsProps) {
+  const { t, tp } = useI18n()
   const { prefs, onPrefsChange } = props
   const lastScaleIndex = READING_FONT_SCALES.length - 1
 
@@ -68,14 +70,14 @@ export function ReadingTools(props: ReadingToolsProps) {
           onKeyDown={(event) => {
             if (event.key === 'Escape') props.onQueryChange('')
           }}
-          placeholder="ابحث في النص..."
-          aria-label="بحث في النص"
+          placeholder={t('reading.tools.searchPlaceholder')}
+          aria-label={t('reading.tools.searchLabel')}
           className="w-full rounded-md border border-border bg-surface-elevated py-2 ps-9 pe-9 text-sm text-text-primary placeholder:text-text-secondary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console [&::-webkit-search-cancel-button]:hidden"
         />
         {props.query && (
           <button
             type="button"
-            aria-label="مسح البحث"
+            aria-label={t('common.clearSearch')}
             onClick={() => props.onQueryChange('')}
             className="absolute inset-e-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-sm text-text-secondary hover:text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
           >
@@ -84,7 +86,7 @@ export function ReadingTools(props: ReadingToolsProps) {
         )}
         {props.query.trim() && (
           <p role="status" className="mt-1.5 text-xs text-text-secondary">
-            {props.resultCount === 0 ? 'لا توجد نتائج' : `${props.resultCount} ${props.resultCount === 1 ? 'نتيجة' : 'نتائج'}`}
+            {props.resultCount === 0 ? t('reading.tools.noResults') : tp('reading.tools.results', props.resultCount)}
           </p>
         )}
       </div>
@@ -96,45 +98,45 @@ export function ReadingTools(props: ReadingToolsProps) {
         translationLanguageCode={props.translationLanguageCode}
       />
 
-      <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="أدوات القراءة">
+      <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label={t('reading.tools.label')}>
         <ToolButton
-          label="تصغير الخط"
+          label={t('reading.tools.fontSmaller')}
           disabled={prefs.fontScaleIndex === 0}
           onClick={() => onPrefsChange({ fontScaleIndex: Math.max(prefs.fontScaleIndex - 1, 0) })}
         >
           <AArrowDown size={18} aria-hidden="true" />
         </ToolButton>
         <ToolButton
-          label="تكبير الخط"
+          label={t('reading.tools.fontLarger')}
           disabled={prefs.fontScaleIndex === lastScaleIndex}
           onClick={() => onPrefsChange({ fontScaleIndex: Math.min(prefs.fontScaleIndex + 1, lastScaleIndex) })}
         >
           <AArrowUp size={18} aria-hidden="true" />
         </ToolButton>
         <ToolButton
-          label="تبديل ترتيب اللغتين"
+          label={t('reading.tools.swap')}
           isPressed={prefs.isSwapped}
           onClick={() => onPrefsChange({ isSwapped: !prefs.isSwapped })}
         >
           <ArrowUpDown size={16} aria-hidden="true" />
         </ToolButton>
         <ToolButton
-          label="إظهار الأزمنة"
+          label={t('reading.tools.timestamps')}
           isPressed={prefs.showTimestamps}
           onClick={() => onPrefsChange({ showTimestamps: !prefs.showTimestamps })}
         >
           <Clock size={16} aria-hidden="true" />
         </ToolButton>
-        <ToolButton label="تكرار الجملة الحالية" isPressed={props.isLooping} onClick={props.onToggleLoop}>
+        <ToolButton label={t('reading.tools.loop')} isPressed={props.isLooping} onClick={props.onToggleLoop}>
           <Repeat1 size={17} aria-hidden="true" />
         </ToolButton>
         <CopyMenu onCopy={props.onCopyAll} />
-        <ToolButton label="إعدادات حجم ولون الترجمة" onClick={props.onOpenSettings}>
+        <ToolButton label={t('reading.tools.settings')} onClick={props.onOpenSettings}>
           <Settings2 size={16} aria-hidden="true" />
         </ToolButton>
         {props.canHideVideo && (
           <ToolButton
-            label={props.isVideoHidden ? 'إظهار الفيديو' : 'إخفاء الفيديو (صوت فقط)'}
+            label={props.isVideoHidden ? t('reading.tools.showVideo') : t('reading.tools.hideVideo')}
             isPressed={props.isVideoHidden}
             onClick={props.onToggleVideoHidden}
           >

@@ -6,6 +6,8 @@ import { VideoStage } from '@/components/video/VideoStage'
 import { MobileActiveCaption } from '@/components/video/MobileActiveCaption'
 import { ConsolePanel } from '@/components/console/ConsolePanel'
 import { DropOverlay } from '@/components/system/DropOverlay'
+import { ErrorBoundary } from '@/components/system/ErrorBoundary'
+import { FeatureErrorNotice } from '@/components/system/FeatureErrorNotice'
 import { VideoKeyProvider } from '@/context/VideoKeyContext'
 import { SavedWordsProvider } from '@/context/SavedWordsContext'
 import { useSubtitleFileDrop } from '@/hooks/useSubtitleFileDrop'
@@ -30,6 +32,8 @@ import { saveSubtitleContent } from '@/lib/utils/subtitleContentStore'
 import { YT_PLAYER_STATE } from '@/types/youtube.types'
 import type { VideoSource } from '@/types/video.types'
 import type { ViewMode } from '@/types/theme.types'
+import { useI18n } from '@/hooks/useI18n'
+import { getLanguageLabel } from '@/constants/languages'
 
 // تحميل كسول (Code Splitting) للوحة إعدادات حجم/لون الترجمة: لا يحتاجها
 // معظم المستخدمين فور فتح الصفحة، فتحميلها عند الطلب فقط يقلّل حجم الحزمة الأولية
@@ -94,6 +98,7 @@ interface WatchScreenProps {
  *      الحالي فقط، ثم لوحة الكونسول الكاملة بتمرير صفحة طبيعي أسفل ذلك
  */
 export function WatchScreen({ videoSource, onChangeVideo }: WatchScreenProps) {
+  const { t, language } = useI18n()
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isShortcutsHelpOpen, setIsShortcutsHelpOpen] = useState(false)
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false)
@@ -108,8 +113,8 @@ export function WatchScreen({ videoSource, onChangeVideo }: WatchScreenProps) {
   useVideoProgress(videoSource, player)
   // اللغة الابتدائية المسارين: عربية أصلاً وإنجليزية ترجمةً — ويمكن للمستخدم
   // تغيير كل مسار من قائمة اللغات المدعومة (المسارين أعلى من الكشف التلقائي)
-  const sourceTrack = useSubtitleTrack('ar', 'العربية', 'source')
-  const translationTrack = useSubtitleTrack('en', 'الإنجليزية', 'translation')
+  const sourceTrack = useSubtitleTrack('ar', getLanguageLabel('ar', language) ?? 'ar', 'source')
+  const translationTrack = useSubtitleTrack('en', getLanguageLabel('en', language) ?? 'en', 'translation')
   useSyncOffsetPersistence(
     'source',
     videoSource,
@@ -229,7 +234,7 @@ export function WatchScreen({ videoSource, onChangeVideo }: WatchScreenProps) {
   // so those sources stay visible in a docked mini player; local files can be hidden
   const canHideVideo = videoSource.type === 'local'
   const hasMiniPlayer = !(canHideVideo && isLocalVideoHidden)
-  const readingTitle = player.videoTitle ?? (videoSource.type === 'local' ? videoSource.fileName : 'وضع القراءة')
+  const readingTitle = player.videoTitle ?? (videoSource.type === 'local' ? videoSource.fileName : t('reading.title'))
 
   // على الجوال (أقل من lg): الفيديو "مثبّت" أعلى الصفحة (sticky) فيبقى
   // مرئياً دوماً مهما حدث تمرير أدناه، ومباشرة تحته شريط مدمج (بلا أي
@@ -346,6 +351,7 @@ export function WatchScreen({ videoSource, onChangeVideo }: WatchScreenProps) {
       <DropOverlay isVisible={isDraggingFile} />
 
       {isReadingMode && (
+        <ErrorBoundary fallback={() => <FeatureErrorNotice onClose={() => setIsReadingMode(false)} />}>
         <Suspense fallback={null}>
         <ReadingView
           player={player}
@@ -365,28 +371,46 @@ export function WatchScreen({ videoSource, onChangeVideo }: WatchScreenProps) {
           onOpenSettings={() => setIsSettingsOpen(true)}
         />
         </Suspense>
+        </ErrorBoundary>
       )}
 
-      <Suspense fallback={null}>
-        <SettingsPanel
-          isOpen={isSettingsOpen}
-          onClose={() => setIsSettingsOpen(false)}
-          trackA={sourceTrack.track}
-          trackB={translationTrack.track}
-        />
-      </Suspense>
+      {/* These panels stay mounted (their exit animations need it), so each boundary tries its panel again when it is
+          opened again, and shows its notice only while the panel is meant to be open */}
+      <ErrorBoundary
+        resetKeys={[isSettingsOpen]}
+        fallback={() => (isSettingsOpen ? <FeatureErrorNotice onClose={() => setIsSettingsOpen(false)} /> : null)}
+      >
+        <Suspense fallback={null}>
+          <SettingsPanel
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            trackA={sourceTrack.track}
+            trackB={translationTrack.track}
+          />
+        </Suspense>
+      </ErrorBoundary>
 
-      <Suspense fallback={null}>
-        <KeyboardShortcutsPanel isOpen={isShortcutsHelpOpen} onClose={() => setIsShortcutsHelpOpen(false)} />
-      </Suspense>
+      <ErrorBoundary
+        resetKeys={[isShortcutsHelpOpen]}
+        fallback={() => (isShortcutsHelpOpen ? <FeatureErrorNotice onClose={() => setIsShortcutsHelpOpen(false)} /> : null)}
+      >
+        <Suspense fallback={null}>
+          <KeyboardShortcutsPanel isOpen={isShortcutsHelpOpen} onClose={() => setIsShortcutsHelpOpen(false)} />
+        </Suspense>
+      </ErrorBoundary>
 
-      <Suspense fallback={null}>
-        <GlossaryPanel
-          isOpen={isGlossaryOpen}
-          onClose={() => setIsGlossaryOpen(false)}
-          onSeekToTime={(seconds) => player.seekTo(seconds)}
-        />
-      </Suspense>
+      <ErrorBoundary
+        resetKeys={[isGlossaryOpen]}
+        fallback={() => (isGlossaryOpen ? <FeatureErrorNotice onClose={() => setIsGlossaryOpen(false)} /> : null)}
+      >
+        <Suspense fallback={null}>
+          <GlossaryPanel
+            isOpen={isGlossaryOpen}
+            onClose={() => setIsGlossaryOpen(false)}
+            onSeekToTime={(seconds) => player.seekTo(seconds)}
+          />
+        </Suspense>
+      </ErrorBoundary>
     </div>
     </SavedWordsProvider>
     </VideoKeyProvider>

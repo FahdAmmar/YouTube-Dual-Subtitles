@@ -1,5 +1,6 @@
 import { formatPerfect, formatPlural } from '@/lib/dictionary/readingDisplay'
 import type { GrammarReading, NounReading, VerbReading } from '@/types/dictionary.types'
+import { useI18n } from '@/hooks/useI18n'
 
 // Colour is a hint only (blue der, red die, green das, the usual way to learn German genders): the article is always
 // written out, and the text stays text-text-primary so contrast does not depend on these tints
@@ -36,6 +37,7 @@ function LemmaTranslation({ reading }: { reading: GrammarReading }) {
 }
 
 function NounBlock({ reading, languageCode }: { reading: NounReading; languageCode: string }) {
+  const { t } = useI18n()
   const plural = formatPlural(reading)
   return (
     <>
@@ -54,31 +56,32 @@ function NounBlock({ reading, languageCode }: { reading: NounReading; languageCo
       <LemmaTranslation reading={reading} />
       {plural && (
         <p className="text-xs text-text-secondary">
-          الجمع:{' '}
+          {t('console.grammar.plural')}{' '}
           <span className="font-medium text-text-primary" dir="ltr" lang={languageCode}>
             {plural}
           </span>
         </p>
       )}
-      {reading.pluralOnly && <p className="text-xs text-text-secondary">يُستعمل بصيغة الجمع فقط</p>}
-      {reading.uncountable && <p className="text-xs text-text-secondary">لا جمع له</p>}
+      {reading.pluralOnly && <p className="text-xs text-text-secondary">{t('console.grammar.pluralOnly')}</p>}
+      {reading.uncountable && <p className="text-xs text-text-secondary">{t('console.grammar.uncountable')}</p>}
     </>
   )
 }
 
 function VerbBlock({ reading, languageCode }: { reading: VerbReading; languageCode: string }) {
+  const { t, language, dir } = useI18n()
   const perfect = formatPerfect(reading)
   const parts: { label: string; value: string }[] = [
-    { label: 'المضارع (er/sie/es)', value: reading.thirdPerson.join(' / ') },
-    { label: 'الماضي (Präteritum)', value: reading.preterite.join(' / ') },
-    { label: 'التصريف الثالث (Partizip II)', value: perfect ?? '' },
+    { label: t('console.grammar.present'), value: reading.thirdPerson.join(' / ') },
+    { label: t('console.grammar.preterite'), value: reading.preterite.join(' / ') },
+    { label: t('console.grammar.participle'), value: perfect ?? '' },
   ].filter((part) => part.value)
 
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-1.5" dir="ltr" lang={languageCode}>
-        <span className="rounded-sm border border-border bg-surface px-1.5 py-0.5 text-xs font-semibold text-text-primary" dir="rtl" lang="ar">
-          فعل
+        <span className="rounded-sm border border-border bg-surface px-1.5 py-0.5 text-xs font-semibold text-text-primary" dir={dir} lang={language}>
+          {t('console.grammar.verb')}
         </span>
         <span className="text-base font-semibold text-text-primary">{reading.lemma}</span>
       </div>
@@ -105,9 +108,10 @@ function VerbBlock({ reading, languageCode }: { reading: VerbReading; languageCo
  * and for an inflected form ("gegangen", "Häuser") the lemma it belongs to with that lemma's meaning.
  */
 export function GrammarReadings({ readings, languageCode }: GrammarReadingsProps) {
+  const { t } = useI18n()
   if (readings.length === 0) return null
   return (
-    <div role="group" aria-label="قواعد الكلمة" className="flex flex-col gap-2">
+    <div role="group" aria-label={t('console.grammar.label')} className="flex flex-col gap-2">
       {readings.map((reading, index) => (
         <div
           // The same lemma can appear twice with different articles, so the position is part of the key

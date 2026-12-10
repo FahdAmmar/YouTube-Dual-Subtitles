@@ -16,7 +16,9 @@ const BUDGETS = {
   firstPageJs: 85 * KB,
   firstPageCss: 16 * KB,
   /** Largest allowed size of any single lazy chunk, by file-name prefix */
-  lazyChunks: { WatchScreen: 62 * KB, ReadingView: 14 * KB, GlossaryPanel: 10 * KB, SettingsPanel: 9 * KB, domAnimationFeatures: 22 * KB },
+  // ar / en are the two interface-language catalogs (src/i18n/locales): only the one in use is downloaded. Their budgets
+  // were set from a gzip of the catalog text (about 8.7 KB Arabic, 7.6 KB English), not from a build: re-measure on the next build.
+  lazyChunks: { WatchScreen: 62 * KB, ReadingView: 14 * KB, GlossaryPanel: 10 * KB, SettingsPanel: 9 * KB, domAnimationFeatures: 22 * KB, ar: 11 * KB, en: 10 * KB },
 }
 
 const gzipSize = (file) => gzipSync(readFileSync(join(DIST, file)), { level: 9 }).length

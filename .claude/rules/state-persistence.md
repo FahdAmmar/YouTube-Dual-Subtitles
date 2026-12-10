@@ -16,6 +16,9 @@ this one — the equivalent surface here is `localStorage` + `IndexedDB` access.
 - Guard every storage read for absence/corruption (quota errors, private-browsing
   restrictions, older data shapes) and fail soft with a clear UI fallback — never
   let a storage read crash the app.
+- A store that holds the learner's own work (the vocabulary) never swallows a failed write: it returns a result and
+  fires an event that `StorageErrorToast` shows (see `glossaryStore.ts`). It never trims saved items silently, and it
+  parks unreadable data under a `:corrupt` key before the next save could replace it.
 - Treat parsed subtitle file content as untrusted input (see
   `.claude/agents/security-auditor.md`).
 

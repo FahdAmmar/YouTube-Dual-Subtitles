@@ -18,7 +18,6 @@ function makeHandlers(): KeyboardShortcutHandlers {
     onRepeatScene: vi.fn(),
     onShowHelp: vi.fn(),
     onFocusSearch: vi.fn(),
-    onToggleShadowing: vi.fn(),
     onToggleTranslationReveal: vi.fn(),
     onToggleBookmark: vi.fn(),
   }

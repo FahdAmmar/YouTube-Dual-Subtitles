@@ -7,6 +7,8 @@ import { isSpeechSupported, speakText } from '@/lib/utils/textToSpeech'
 import { getValidContext, makeCloze } from '@/lib/utils/glossaryContext'
 import { formatClock } from '@/lib/utils/formatClock'
 import type { GlossaryEntry, ReviewGrade } from '@/types/glossary.types'
+import { useI18n } from '@/hooks/useI18n'
+import type { MessageKey } from '@/lib/i18n/runtime'
 
 interface GlossaryReviewProps {
   entries: GlossaryEntry[]
@@ -18,10 +20,10 @@ interface GlossaryReviewProps {
   onExit: () => void
 }
 
-const GRADES: { grade: ReviewGrade; label: string; key: string; className: string }[] = [
-  { grade: 'again', label: 'لم أتذكرها', key: '1', className: 'border-red-500/50 text-error hover:bg-red-500/5' },
-  { grade: 'good', label: 'تذكرتها', key: '2', className: 'border-console/60 text-text-primary hover:bg-console/10' },
-  { grade: 'easy', label: 'سهلة', key: '3', className: 'border-track-b/60 text-text-primary hover:bg-track-b/10' },
+const GRADES: { grade: ReviewGrade; labelKey: MessageKey; key: string; className: string }[] = [
+  { grade: 'again', labelKey: 'console.review.again', key: '1', className: 'border-red-500/50 text-error hover:bg-red-500/5' },
+  { grade: 'good', labelKey: 'console.review.good', key: '2', className: 'border-console/60 text-text-primary hover:bg-console/10' },
+  { grade: 'easy', labelKey: 'console.review.easy', key: '3', className: 'border-track-b/60 text-text-primary hover:bg-track-b/10' },
 ]
 
 /** The number row of an Arabic keyboard layout types Arabic-Indic digits, so those work as well */
@@ -48,6 +50,7 @@ export function GlossaryReview({
   onSeekToTime,
   onExit,
 }: GlossaryReviewProps) {
+  const { t, tp } = useI18n()
   const [queueIds] = useState(() => getReviewQueue(entries, Date.now(), newCardLimit).map((entry) => entry.id))
   const [position, setPosition] = useState(0)
   const [isRevealed, setIsRevealed] = useState(false)
@@ -107,39 +110,39 @@ export function GlossaryReview({
       <div className="flex flex-col items-center gap-3 py-8 text-center" role="status">
         <CheckCircle2 size={32} className="text-track-b" aria-hidden="true" />
         <p className="text-base font-semibold text-text-primary">
-          {queueIds.length === 0 ? 'لا توجد كلمات مستحقة للمراجعة الآن' : 'أنهيت مراجعة اليوم'}
+          {queueIds.length === 0 ? t('console.review.nothingDue') : t('console.review.finished')}
         </p>
         <p className="text-sm text-text-secondary">
           {queueIds.length === 0
-            ? 'عد لاحقاً، أو أضف كلمات جديدة من الترجمة.'
-            : `راجعت ${queueIds.length} ${queueIds.length === 1 ? 'كلمة' : 'كلمات'}. ستعود كل كلمة في موعدها.`}
+            ? t('console.review.comeBack')
+            : tp('console.review.done', queueIds.length)}
         </p>
         {answers.length > 0 && (
           <ul
             data-testid="review-summary"
             className="flex w-full justify-center gap-4 text-xs text-text-secondary"
-            aria-label="ملخص الجلسة"
+            aria-label={t('console.review.summary')}
           >
-            {GRADES.map(({ grade, label }) => (
+            {GRADES.map(({ grade, labelKey }) => (
               <li key={grade}>
-                {label}: {countOf(grade)}
+                {t(labelKey)}: {countOf(grade)}
               </li>
             ))}
           </ul>
         )}
         {forgottenWords.length > 0 && (
           <p data-testid="review-forgotten" className="max-w-full text-sm text-text-secondary">
-            ستعود إليك بعد دقائق:{' '}
+            {t('console.review.returnsSoon')}{' '}
             {forgottenWords.map((word, index) => (
               <span key={word}>
-                {index > 0 && '، '}
+                {index > 0 && t('common.listSeparator')}
                 <bdi className="font-semibold text-text-primary">{word}</bdi>
               </span>
             ))}
           </p>
         )}
         <Button variant="secondary" size="sm" onClick={onExit}>
-          العودة إلى القائمة
+          {t('console.review.backToList')}
         </Button>
       </div>
     )
@@ -160,8 +163,8 @@ export function GlossaryReview({
           onClick={onExit}
           className="flex items-center gap-1 rounded-sm text-text-secondary hover:text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         >
-          <ArrowRight size={13} aria-hidden="true" />
-          القائمة
+          <ArrowRight size={13} aria-hidden="true" className="ltr:rotate-180" />
+          {t('console.review.list')}
         </button>
         <span className="font-mono tabular-nums" dir="ltr">
           {position + 1} / {queueIds.length}
@@ -170,7 +173,7 @@ export function GlossaryReview({
 
       <div
         role="progressbar"
-        aria-label="تقدّم المراجعة"
+        aria-label={t('console.review.progress')}
         aria-valuemin={0}
         aria-valuemax={queueIds.length}
         aria-valuenow={position}
@@ -187,7 +190,7 @@ export function GlossaryReview({
           <button
             type="button"
             onClick={() => speakText(entry.word, entry.languageCode)}
-            aria-label="نطق الكلمة"
+            aria-label={t('console.review.pronounce')}
             className="absolute inset-e-3 top-3 rounded-sm p-1 text-text-secondary transition-colors hover:text-console focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
           >
             <Volume2 size={16} aria-hidden="true" />
@@ -195,17 +198,17 @@ export function GlossaryReview({
         )}
         {isClozeCard ? (
           <>
-            <p className="text-xs text-text-muted">أكمل الجملة بالكلمة المناسبة</p>
+            <p className="text-xs text-text-muted">{t('console.review.cloze')}</p>
             <p className="text-lg font-semibold leading-relaxed text-text-primary" dir="auto">
               {cloze.text}
             </p>
             <p className="text-sm text-console" dir="auto">
-              تلميح: {hint}
+              {t('console.review.hint', { hint })}
             </p>
           </>
         ) : (
           <>
-            <p className="text-xs text-text-muted">ما معنى هذه الكلمة؟</p>
+            <p className="text-xs text-text-muted">{t('console.review.meaning')}</p>
             <p className="text-2xl font-bold text-text-primary" dir="auto">
               {entry.word}
             </p>
@@ -239,7 +242,7 @@ export function GlossaryReview({
                 className="flex w-fit items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs font-medium text-console hover:bg-console/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
               >
                 <MapPin size={12} aria-hidden="true" />
-                اسمعها في الفيديو ({formatClock(context.time)})
+                {t('console.review.listen', { time: formatClock(context.time) })}
               </button>
             )}
           </div>
@@ -247,8 +250,8 @@ export function GlossaryReview({
       </div>
 
       {isRevealed ? (
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="مدى تذكّرك للكلمة">
-          {GRADES.map(({ grade, label, key, className }) => (
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('console.review.gradeGroup')}>
+          {GRADES.map(({ grade, labelKey, key, className }) => (
             <button
               key={grade}
               type="button"
@@ -256,7 +259,7 @@ export function GlossaryReview({
               aria-keyshortcuts={key}
               className={`flex flex-col items-center gap-0.5 rounded-md border px-2 py-2.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console ${className}`}
             >
-              {label}
+              {t(labelKey)}
               <span className="font-mono text-xs leading-5 text-text-secondary">
                 {getIntervalLabel(entry, grade)}
                 <span aria-hidden="true">
@@ -271,10 +274,10 @@ export function GlossaryReview({
         <>
           <Button onClick={() => setIsRevealed(true)} aria-keyshortcuts="Space Enter">
             <Eye size={15} aria-hidden="true" />
-            إظهار الإجابة
+            {t('console.review.showAnswer')}
           </Button>
           <p aria-hidden="true" className="text-center text-xs text-text-muted">
-            أو اضغط <kbd className="font-mono">Space</kbd>
+            {t('console.review.orPress')} <kbd className="font-mono">Space</kbd>
           </p>
         </>
       )}

@@ -4,6 +4,8 @@ import { useWatchHistoryEntries } from '@/hooks/useWatchHistory'
 import { formatRelativeTime } from '@/lib/utils/formatRelativeTime'
 import { IconButton } from '@/components/ui/IconButton'
 import type { WatchHistoryEntry } from '@/types/history.types'
+import { useI18n } from '@/hooks/useI18n'
+import { resolveHistoryDisplayName } from '@/lib/utils/historyDisplayName'
 
 interface WatchHistoryListProps {
   /** فيديو يوتيوب أو Vimeo: يُحمَّل مباشرة بنقرة واحدة، بلا أي خطوة إضافية */
@@ -27,6 +29,7 @@ const CLEAR_CONFIRM_TIMEOUT_MS = 4000
  * "فارغ" هنا؛ VideoUrlForm أسفله يكفي وحده لأول زيارة)
  */
 export function WatchHistoryList({ onSelectYoutube, onSelectVimeo, onSelectLocal }: WatchHistoryListProps) {
+  const { t } = useI18n()
   const { entries, removeEntry, clearHistory } = useWatchHistoryEntries()
   const [isConfirmingClear, setIsConfirmingClear] = useState(false)
 
@@ -62,23 +65,23 @@ export function WatchHistoryList({ onSelectYoutube, onSelectVimeo, onSelectLocal
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs text-text-muted">
           <Clock size={12} aria-hidden="true" />
-          متابعة المشاهدة
+          {t('video.history.continue')}
         </span>
         {isConfirmingClear ? (
-          <span role="group" aria-label="تأكيد مسح السجل" className="flex items-center gap-1">
+          <span role="group" aria-label={t('video.history.confirmGroup')} className="flex items-center gap-1">
             <button
               type="button"
               onClick={handleConfirmClear}
               className="touch-hit rounded-sm px-2 py-1 text-xs font-medium text-error transition-colors hover:bg-error/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
             >
-              تأكيد مسح الكل
+              {t('video.history.confirmClear')}
             </button>
             <button
               type="button"
               onClick={() => setIsConfirmingClear(false)}
               className="touch-hit rounded-sm px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
             >
-              إلغاء
+              {t('common.cancel')}
             </button>
           </span>
         ) : (
@@ -87,7 +90,7 @@ export function WatchHistoryList({ onSelectYoutube, onSelectVimeo, onSelectLocal
             onClick={() => setIsConfirmingClear(true)}
             className="touch-hit rounded-sm px-2 py-1 text-xs text-text-muted transition-colors hover:text-error focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
           >
-            مسح الكل
+            {t('video.history.clearAll')}
           </button>
         )}
       </div>
@@ -95,6 +98,7 @@ export function WatchHistoryList({ onSelectYoutube, onSelectVimeo, onSelectLocal
       <ul className="flex flex-col gap-1.5">
         {entries.slice(0, 8).map((entry) => {
           const hasRememberedSubtitles = Boolean(entry.subtitleFileNames.source || entry.subtitleFileNames.translation)
+          const displayName = resolveHistoryDisplayName(entry, t)
 
           return (
             <li
@@ -120,7 +124,7 @@ export function WatchHistoryList({ onSelectYoutube, onSelectVimeo, onSelectLocal
                 )}
 
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-[13px] font-medium text-text-primary">{entry.displayName}</span>
+                  <span dir="auto" className="truncate text-[13px] font-medium text-text-primary">{displayName}</span>
                   <span className="flex items-center gap-1.5 text-xs text-text-muted">
                     <span>{formatRelativeTime(entry.lastWatchedAt)}</span>
                     {hasRememberedSubtitles && <Captions size={11} aria-hidden="true" />}
@@ -129,7 +133,7 @@ export function WatchHistoryList({ onSelectYoutube, onSelectVimeo, onSelectLocal
               </button>
 
               <IconButton
-                aria-label={`إزالة ${entry.displayName} من السجل`}
+                aria-label={t('video.history.remove', { name: displayName })}
                 onClick={() => removeEntry(entry.videoKey)}
                 className="h-7 w-7 shrink-0"
               >

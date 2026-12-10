@@ -27,7 +27,8 @@
 - [x] ESLint 10 (flat config) and Tailwind 4 upgrades
 - [x] Axe checks for the home, settings and vocabulary screens (`npm run e2e:screens`)
 - [x] Contrast of the part-of-speech chips and the review buttons (reported by `npm run e2e:screens`; fixed by using theme text colours and keeping the accent for borders)
-- [ ] Run `e2e:screens` in CI and extend it to the upload screens
+- [x] Run `e2e:screens` in CI
+- [ ] Extend `e2e:screens` to the upload screens
 - [ ] Automated test of Anki import with a real Anki
 - [ ] Lemma-aware lookup for inflected forms
 

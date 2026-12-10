@@ -484,3 +484,54 @@
   outline-offset: 4px;
   border-radius: 9999px;
 }
+
+/* Volume slider on the dark video control bar: the same knob as .reading-range, but a white track, because the
+   theme's muted colour would disappear against the video. Filled up to --progress in --fill-direction */
+.volume-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+.volume-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    var(--fill-direction, to right),
+    rgb(var(--rgb-console)) var(--progress, 0%),
+    rgb(255 255 255 / 0.3) var(--progress, 0%)
+  );
+}
+.volume-range::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    var(--fill-direction, to right),
+    rgb(var(--rgb-console)) var(--progress, 0%),
+    rgb(255 255 255 / 0.3) var(--progress, 0%)
+  );
+}
+.volume-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(var(--rgb-console) / 0.45);
+}
+.volume-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(var(--rgb-console) / 0.45);
+}
+.volume-range:focus-visible {
+  outline: 2px solid rgb(var(--rgb-console));
+  outline-offset: 4px;
+  border-radius: 9999px;
+}

@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import App from '../App'
 import { installMockYouTubeApi, type MockYouTubePlayer } from './testHelpers/mockYouTubePlayer'
 import { mockElementSize } from './testHelpers/mockLayout'
+import { STORAGE_KEYS } from '@/constants/theme.constants'
 
 let activePlayer: MockYouTubePlayer | null = null
 
@@ -12,6 +13,7 @@ beforeEach(() => {
   restoreLayout = mockElementSize()
   activePlayer = null
   window.localStorage.clear()
+  window.localStorage.setItem(STORAGE_KEYS.LANGUAGE, '"ar"')
   installMockYouTubeApi((player) => {
     activePlayer = player
   })

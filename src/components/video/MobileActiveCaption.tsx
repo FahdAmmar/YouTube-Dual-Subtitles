@@ -3,6 +3,7 @@ import { findActiveCue } from '@/lib/subtitles/findActiveCue'
 import { getVisibleTracks } from '@/lib/subtitles/visibleTracks'
 import type { PairedSlice } from '@/lib/subtitles/pairCues'
 import type { ViewMode } from '@/types/theme.types'
+import { useI18n } from '@/hooks/useI18n'
 
 interface MobileActiveCaptionProps {
   slices: PairedSlice[]
@@ -38,6 +39,7 @@ export function MobileActiveCaption({
   revealedIndex,
   onToggleReveal,
 }: MobileActiveCaptionProps) {
+  const { t } = useI18n()
   const activeSlice = useClockSelector(getCurrentTime, (time) => findActiveCue(slices, time))
 
   // لا نعرض الشريط إطلاقاً قبل رفع أي ملف ترجمة — لا فائدة من صندوق فارغ
@@ -72,7 +74,7 @@ export function MobileActiveCaption({
               onClick={onToggleReveal}
               className="min-h-11 w-fit rounded-md border border-border px-4 text-sm font-medium text-text-secondary transition-colors hover:border-console hover:text-console focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
             >
-              اكشف الترجمة
+              {t('video.recall.reveal')}
             </button>
           )}
         </>

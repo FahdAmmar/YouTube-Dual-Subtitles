@@ -1,4 +1,5 @@
 import type { GlossaryEntry, GlossaryReview, ReviewGrade } from '@/types/glossary.types'
+import { translate } from '@/lib/i18n/runtime'
 
 export const MINUTE_MS = 60 * 1000
 export const DAY_MS = 24 * 60 * MINUTE_MS
@@ -53,10 +54,10 @@ export function getDueEntries(entries: GlossaryEntry[], now: number): GlossaryEn
 
 /** How long the word will stay away if this answer is chosen, for the answer buttons */
 export function getIntervalLabel(entry: GlossaryEntry, grade: ReviewGrade): string {
-  if (grade === 'again') return '10 دقائق'
+  if (grade === 'again') return translate('format.interval.tenMinutes')
   const days = BOX_WAIT_DAYS[getNextBox(entry, grade)]!
-  if (days === 1) return 'يوم'
-  return days <= 10 ? `${days} أيام` : `${days} يوماً`
+  if (days === 1) return translate('format.interval.oneDay')
+  return translate(days <= 10 ? 'format.interval.days' : 'format.interval.daysMany', { count: days })
 }
 
 /** Leitner box of a reviewed word; null for a word never reviewed (or whose review data is unreadable) */

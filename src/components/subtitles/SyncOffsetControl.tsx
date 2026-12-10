@@ -1,5 +1,7 @@
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
+import { useI18n } from '@/hooks/useI18n'
+import { translate } from '@/lib/i18n/runtime'
 
 interface SyncOffsetControlProps {
   /** اسم اللغة المعروض بجانب أزرار التحكم — اختياري لدعم الاستخدام المضغوط حيث السياق واضح أصلاً من مكان العرض */
@@ -12,9 +14,9 @@ interface SyncOffsetControlProps {
 
 /** تنسيق الإزاحة كنص مقروء بالعربية، مع إشارة +/- واضحة (مثال: "+0.5ث") */
 function formatOffset(seconds: number): string {
-  if (seconds === 0) return '0.0ث'
+  if (seconds === 0) return translate('subtitles.sync.offset', { value: '0.0' })
   const sign = seconds > 0 ? '+' : '−'
-  return `${sign}${Math.abs(seconds).toFixed(2).replace(/0$/, '')}ث`
+  return translate('subtitles.sync.offset', { value: `${sign}${Math.abs(seconds).toFixed(2).replace(/0$/, '')}` })
 }
 
 /**
@@ -31,7 +33,8 @@ export function SyncOffsetControl({
   onNudge,
   onReset,
 }: SyncOffsetControlProps) {
-  const accessibleLabel = languageLabel ?? 'هذا المسار'
+  const { t } = useI18n()
+  const accessibleLabel = languageLabel ?? t('subtitles.sync.thisTrack')
 
   return (
     <div className="flex items-center justify-center gap-1.5 text-xs text-text-muted">
@@ -40,7 +43,7 @@ export function SyncOffsetControl({
       <button
         type="button"
         onClick={() => onNudge(-1)}
-        aria-label={`تقديم ترجمة ${accessibleLabel} ربع ثانية`}
+        aria-label={t('subtitles.sync.earlier', { track: accessibleLabel })}
         className="flex h-7 w-7 items-center justify-center rounded-sm hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
       >
         <Minus size={12} aria-hidden="true" />
@@ -53,7 +56,7 @@ export function SyncOffsetControl({
       <button
         type="button"
         onClick={() => onNudge(1)}
-        aria-label={`تأخير ترجمة ${accessibleLabel} ربع ثانية`}
+        aria-label={t('subtitles.sync.later', { track: accessibleLabel })}
         className="flex h-7 w-7 items-center justify-center rounded-sm hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
       >
         <Plus size={12} aria-hidden="true" />
@@ -63,7 +66,7 @@ export function SyncOffsetControl({
         <button
           type="button"
           onClick={onReset}
-          aria-label={`إعادة ضبط إزاحة ترجمة ${accessibleLabel}`}
+          aria-label={t('subtitles.sync.reset', { track: accessibleLabel })}
           className="flex h-7 w-7 items-center justify-center rounded-sm hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         >
           <RotateCcw size={11} aria-hidden="true" />

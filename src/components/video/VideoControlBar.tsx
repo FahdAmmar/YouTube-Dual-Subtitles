@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Gauge, Mic, PictureInPicture2 } from 'lucide-react'
+import { Play, Pause, Maximize, Minimize, Gauge, PictureInPicture2 } from 'lucide-react'
 import { usePlayerTime } from '@/hooks/usePlayerTime'
 import { cn } from '@/lib/utils/cn'
 import { formatPlaybackRate } from '@/lib/utils/formatPlaybackRate'
-import { KEYBOARD_SHORTCUTS } from '@/constants/keyboardShortcuts'
+import { labelWithShortcut } from '@/constants/keyboardShortcuts'
+import { VolumeControl } from './VolumeControl'
+import type { AudioControlState } from '@/hooks/useAudioControls'
 import { YT_PLAYER_STATE } from '@/types/youtube.types'
 import type { YouTubePlayerState } from '@/types/youtube.types'
+import { useI18n } from '@/hooks/useI18n'
 
 interface VideoControlBarProps {
   playerState: YouTubePlayerState
@@ -16,7 +19,8 @@ interface VideoControlBarProps {
   onSeek: (seconds: number) => void
   onToggleMute: () => void
   onSetVolume: (volume: number) => void
-  initialAudioState: { isMuted: boolean; volume: number }
+  /** Level, mute state and whether this device allows setting the level; owned by the player, not by this bar */
+  audio: AudioControlState
   isFullscreen: boolean
   onToggleFullscreen: () => void
   playbackRate: number
@@ -25,9 +29,6 @@ interface VideoControlBarProps {
   currentQuality: string
   /** أزمنة بداية كل مقطع ترجمة (بالثواني) — تُرسم كعلامات كثافة صغيرة فوق شريط التقدّم */
   segmentStartTimes?: number[]
-  /** وضع التظليل الحالي (توقّف تلقائي بعد كل مقطع) — للزر المرئي، المكافئ اللمسي لاختصار "s" */
-  isShadowingEnabled: boolean
-  onToggleShadowing: () => void
   /** Omit to hide the button (sources that can't use native PiP) */
   onTogglePictureInPicture?: () => void
   isPictureInPictureActive?: boolean
@@ -37,7 +38,7 @@ interface VideoControlBarProps {
 const PLAYBACK_RATE_OPTIONS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
 /** تحويل رمز جودة يوتيوب إلى نص مقروء */
-function formatQuality(quality: string): string {
+function formatQuality(quality: string, autoLabel: string): string {
   const map: Record<string, string> = {
     highres: '4K+',
     hd2160: '4K',
@@ -47,15 +48,9 @@ function formatQuality(quality: string): string {
     medium: '360p',
     small: '240p',
     tiny: '144p',
-    auto: 'تلقائي',
+    auto: autoLabel,
   }
   return map[quality] ?? quality
-}
-
-/** Tooltip text: the action plus its key, taken from the same list the keyboard handler uses */
-function withShortcut(label: string, shortcutDescription: string): string {
-  const shortcut = KEYBOARD_SHORTCUTS.find((candidate) => candidate.description === shortcutDescription)
-  return shortcut ? `${label} (${shortcut.displayKey})` : label
 }
 
 /** تنسيق الثواني إلى "دقائق:ثواني" بالأرقام اللاتينية دوماً (معيار عالمي لعدادات الوقت) */
@@ -87,7 +82,7 @@ export function VideoControlBar({
   onSeek,
   onToggleMute,
   onSetVolume,
-  initialAudioState,
+  audio,
   isFullscreen,
   onToggleFullscreen,
   playbackRate,
@@ -95,18 +90,13 @@ export function VideoControlBar({
   qualityLevels,
   currentQuality,
   segmentStartTimes,
-  isShadowingEnabled,
-  onToggleShadowing,
   onTogglePictureInPicture,
   isPictureInPictureActive = false,
 }: VideoControlBarProps) {
+  const { t } = useI18n()
   const isPlaying = playerState === YT_PLAYER_STATE.PLAYING
   const currentTime = usePlayerTime(getCurrentTime)
 
-  // حالة محلية للصوت: تُهيَّأ مرة واحدة من حالة المشغّل الفعلية عند
-  // الجاهزية، ثم تُدار محلياً لأن يوتيوب لا يرسل أحداثاً عند تغيّر الصوت
-  const [isMuted, setIsMuted] = useState(initialAudioState.isMuted)
-  const [volume, setVolumeState] = useState(initialAudioState.volume)
   const [isRateMenuOpen, setIsRateMenuOpen] = useState(false)
   const rateMenuRef = useRef<HTMLDivElement>(null)
 
@@ -124,18 +114,6 @@ export function VideoControlBar({
 
   function handleSeekChange(event: ChangeEvent<HTMLInputElement>) {
     onSeek(Number(event.target.value))
-  }
-
-  function handleVolumeChange(event: ChangeEvent<HTMLInputElement>) {
-    const next = Number(event.target.value)
-    setVolumeState(next)
-    setIsMuted(next === 0)
-    onSetVolume(next)
-  }
-
-  function handleToggleMute() {
-    setIsMuted((previous) => !previous)
-    onToggleMute()
   }
 
   function handleSelectRate(rate: number) {
@@ -180,7 +158,9 @@ export function VideoControlBar({
           step={0.1}
           value={currentTime}
           onChange={handleSeekChange}
-          aria-label="موضع التشغيل الحالي في الفيديو"
+          aria-label={t('video.controls.position')}
+          // A screen reader announces 1:05 / 12:30 instead of the raw number of seconds
+          aria-valuetext={`${formatTime(currentTime)} / ${formatTime(duration)}`}
           className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent accent-console opacity-70 transition-opacity hover:opacity-100 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-console"
         />
       </div>
@@ -189,8 +169,8 @@ export function VideoControlBar({
         <button
           type="button"
           onClick={isPlaying ? onPause : onPlay}
-          aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-          title={withShortcut(isPlaying ? 'إيقاف مؤقت' : 'تشغيل', 'تشغيل/إيقاف مؤقت')}
+          aria-label={isPlaying ? t('common.pause') : t('common.play')}
+          title={labelWithShortcut(isPlaying ? t('common.pause') : t('common.play'), 'togglePlayPause')}
           className="touch-hit flex h-9 w-9 items-center justify-center rounded-sm text-white transition-[color,transform] duration-150 hover:text-console active:scale-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         >
           {isPlaying ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
@@ -201,54 +181,19 @@ export function VideoControlBar({
         </span>
 
         <div className="flex flex-1 items-center justify-end gap-1.5">
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleToggleMute}
-              aria-label={isMuted ? 'تفعيل الصوت' : 'كتم الصوت'}
-              className="touch-hit flex h-9 w-9 items-center justify-center rounded-sm text-white transition-[color,transform] duration-150 hover:text-console active:scale-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
-            >
-              {isMuted || volume === 0 ? (
-                <VolumeX size={17} aria-hidden="true" />
-              ) : (
-                <Volume2 size={17} aria-hidden="true" />
-              )}
-            </button>
-            {/* منزلق الصوت مخفي على الجوال: بين زر الكتم وزر السرعة وزر ملء
-                الشاشة معاً، لم تعد المساحة تتّسع لمنزلق إضافي على الشاشات
-                الضيقة دون ازدحام أو فيضان الصف بأكمله. زر الكتم وحده يبقى
-                كافياً على الجوال (يطابق تعارف تطبيقات الفيديو الأخرى هناك) */}
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={isMuted ? 0 : volume}
-              onChange={handleVolumeChange}
-              aria-label="مستوى الصوت"
-              className="hidden h-1 w-14 cursor-pointer appearance-none rounded-full bg-white/25 accent-console sm:block sm:w-16"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={onToggleShadowing}
-            aria-label={isShadowingEnabled ? 'إيقاف وضع التظليل' : 'تفعيل وضع التظليل (توقّف تلقائي بعد كل مقطع)'}
-            aria-pressed={isShadowingEnabled}
-            title="وضع التظليل (S): توقّف تلقائي بعد كل مقطع للتدرّب على النطق"
-            className={cn(
-              'touch-hit flex h-8 min-w-8 items-center justify-center rounded-sm px-1.5 transition-[color,transform] duration-150 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console',
-              isShadowingEnabled ? 'text-console' : 'text-white hover:text-console',
-            )}
-          >
-            <Mic size={15} aria-hidden="true" />
-          </button>
+          <VolumeControl
+            volume={audio.volume}
+            isMuted={audio.isMuted}
+            canSetVolume={audio.canSetVolume}
+            onToggleMute={onToggleMute}
+            onSetVolume={onSetVolume}
+          />
 
           <div ref={rateMenuRef} className="relative">
             <button
               type="button"
               onClick={() => setIsRateMenuOpen((previous) => !previous)}
-              aria-label={`سرعة التشغيل الحالية ${formatPlaybackRate(playbackRate)}، اضغط لتغييرها`}
+              aria-label={t('video.rate.current', { rate: formatPlaybackRate(playbackRate) })}
               aria-expanded={isRateMenuOpen}
               aria-haspopup="menu"
               className={cn(
@@ -263,7 +208,7 @@ export function VideoControlBar({
             {isRateMenuOpen && (
               <div
                 role="menu"
-                aria-label="اختيار سرعة التشغيل"
+                aria-label={t('video.rate.menu')}
                 className="absolute bottom-full inset-e-0 z-10 mb-2 flex flex-col gap-0.5 rounded-md border border-white/10 bg-black/90 p-1 shadow-elevated backdrop-blur-xs"
               >
                 {PLAYBACK_RATE_OPTIONS.map((rate) => (
@@ -294,10 +239,10 @@ export function VideoControlBar({
             // يدير الجودة تلقائياً الآن بلا استثناء عبر IFrame، فهذه الشارة
             // تُخبر المستخدم بالواقع الحالي بدل عرض تحكّم لا يعمل فعلياً
             <span
-              title={`الجودة تُدار تلقائياً بواسطة يوتيوب (${formatQuality(currentQuality)}) — لم تعد واجهة يوتيوب البرمجية تدعم اختيار الجودة يدوياً`}
+              title={t('video.quality.autoTitle', { quality: formatQuality(currentQuality, t('common.auto')) })}
               className="hidden h-8 cursor-default items-center justify-center rounded-sm px-1.5 text-xs text-white/70 sm:flex"
             >
-              جودة تلقائية
+              {t('video.quality.auto')}
             </span>
           )}
 
@@ -305,9 +250,9 @@ export function VideoControlBar({
             <button
               type="button"
               onClick={onTogglePictureInPicture}
-              aria-label={isPictureInPictureActive ? 'إغلاق وضع صورة داخل صورة' : 'تشغيل وضع صورة داخل صورة'}
+              aria-label={isPictureInPictureActive ? t('video.pip.close') : t('video.pip.open')}
               aria-pressed={isPictureInPictureActive}
-              title="صورة داخل صورة (الفيديو فقط، بدون الترجمة)"
+              title={t('video.pip.hint')}
               className={cn(
                 'touch-hit flex h-8 min-w-8 items-center justify-center rounded-sm px-1.5 transition-[color,transform] duration-150 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console',
                 isPictureInPictureActive ? 'text-console' : 'text-white hover:text-console',
@@ -320,8 +265,8 @@ export function VideoControlBar({
           <button
             type="button"
             onClick={onToggleFullscreen}
-            aria-label={isFullscreen ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}
-            title={withShortcut(isFullscreen ? 'الخروج من ملء الشاشة' : 'ملء الشاشة', 'تبديل وضع ملء الشاشة')}
+            aria-label={isFullscreen ? t('video.controls.exitFullscreen') : t('video.fullscreen')}
+            title={labelWithShortcut(isFullscreen ? t('video.controls.exitFullscreen') : t('video.fullscreen'), 'fullscreen')}
             className="touch-hit flex h-9 w-9 items-center justify-center rounded-sm text-white transition-[color,transform] duration-150 hover:text-console active:scale-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
           >
             {isFullscreen ? (

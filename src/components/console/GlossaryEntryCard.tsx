@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { getValidContext } from '@/lib/utils/glossaryContext'
 import { MAX_NOTE_LENGTH } from '@/lib/utils/glossaryStore'
 import type { GlossaryEntry } from '@/types/glossary.types'
+import { useI18n } from '@/hooks/useI18n'
 
 interface GlossaryEntryCardProps {
   entry: GlossaryEntry
@@ -18,6 +19,7 @@ const ICON_BUTTON =
 
 /** One saved word in the vocabulary list, with its note and its jump-to-scene and remove buttons */
 export function GlossaryEntryCard({ entry, onJump, onRemove, onSaveNote }: GlossaryEntryCardProps) {
+  const { t } = useI18n()
   const context = getValidContext(entry)
   const note = typeof entry.note === 'string' ? entry.note : ''
   const [isEditingNote, setIsEditingNote] = useState(false)
@@ -44,7 +46,7 @@ export function GlossaryEntryCard({ entry, onJump, onRemove, onSaveNote }: Gloss
             <button
               type="button"
               onClick={() => onJump(context.time)}
-              aria-label={`الانتقال إلى مشهد "${entry.word}" في الفيديو`}
+              aria-label={t('console.entry.jump', { word: entry.word })}
               className={`${ICON_BUTTON} hover:text-console`}
             >
               <MapPin size={14} aria-hidden="true" />
@@ -53,7 +55,7 @@ export function GlossaryEntryCard({ entry, onJump, onRemove, onSaveNote }: Gloss
           <button
             type="button"
             onClick={startEditing}
-            aria-label={note ? `تعديل ملاحظة "${entry.word}"` : `إضافة ملاحظة لـ "${entry.word}"`}
+            aria-label={note ? t('console.entry.editNote', { word: entry.word }) : t('console.entry.addNote', { word: entry.word })}
             className={`${ICON_BUTTON} hover:text-console`}
           >
             <StickyNote size={14} aria-hidden="true" />
@@ -61,7 +63,7 @@ export function GlossaryEntryCard({ entry, onJump, onRemove, onSaveNote }: Gloss
           <button
             type="button"
             onClick={() => onRemove(entry)}
-            aria-label={`حذف "${entry.word}" من المفردات`}
+            aria-label={t('console.entry.remove', { word: entry.word })}
             className={`${ICON_BUTTON} hover:text-red-500`}
           >
             <Trash2 size={14} aria-hidden="true" />
@@ -100,7 +102,7 @@ export function GlossaryEntryCard({ entry, onJump, onRemove, onSaveNote }: Gloss
       {isEditingNote ? (
         <div className="mt-1 flex flex-col gap-2">
           <textarea
-            aria-label="ملاحظتك عن الكلمة"
+            aria-label={t('console.entry.noteLabel')}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             maxLength={MAX_NOTE_LENGTH}
@@ -110,10 +112,10 @@ export function GlossaryEntryCard({ entry, onJump, onRemove, onSaveNote }: Gloss
           />
           <div className="flex gap-2">
             <Button size="sm" onClick={saveNote}>
-              حفظ الملاحظة
+              {t('console.entry.saveNote')}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setIsEditingNote(false)}>
-              إلغاء
+              {t('common.cancel')}
             </Button>
           </div>
         </div>
@@ -124,7 +126,7 @@ export function GlossaryEntryCard({ entry, onJump, onRemove, onSaveNote }: Gloss
             dir="auto"
             className="mt-1 whitespace-pre-line border-s-2 border-console/50 ps-2 text-xs text-text-secondary"
           >
-            ملاحظتي: {note}
+            {t('console.entry.myNote', { note })}
           </p>
         )
       )}

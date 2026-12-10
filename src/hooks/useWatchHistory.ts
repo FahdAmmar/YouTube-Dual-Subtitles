@@ -52,9 +52,9 @@ function sourceToHistoryRef(source: VideoSource): HistorySourceRef {
 function deriveDisplayName(source: VideoSource, videoTitle: string | null, previousDisplayName: string | undefined): string {
   switch (source.type) {
     case 'youtube':
-      return videoTitle || previousDisplayName || 'فيديو يوتيوب'
+      return videoTitle || previousDisplayName || ''
     case 'vimeo':
-      return videoTitle || previousDisplayName || 'فيديو Vimeo'
+      return videoTitle || previousDisplayName || ''
     case 'local':
       return source.fileName
   }

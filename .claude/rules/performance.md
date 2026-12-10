@@ -28,7 +28,8 @@ quote: re-measure before claiming a change is neutral.
   `useClockSelector(getCurrentTime, select)`, which re-renders only when the selected value changes. `select` must
   return a stable value (a primitive or an existing object, never a new object or array). `usePlayerTime` (the raw time,
   re-render every tick) is only for components that display the time itself. `clock-rerenders.test.tsx` guards this.
-- Timers that run only while a feature is on (`useLineLoop`, `useSceneRepeat`, `useShadowingMode`, `useLineClock`,
+- Timers that run only while a feature is on (`useLineLoop`, `useSceneRepeat`, 
+`useLineClock`,
   `useCurrentSlice`) stay separate on purpose: moving them to the shared clock showed no measurable gain and risks
   their timing-critical behaviour. Do not add an always-on timer per component.
 - Active-cue lookup is a binary search plus a short walk back over overlapping cues (`findActiveCue`, `O(log n + k)`),

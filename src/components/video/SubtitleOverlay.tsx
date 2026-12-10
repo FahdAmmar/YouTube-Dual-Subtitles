@@ -16,6 +16,7 @@ import {
 } from '@/lib/subtitles/subtitleLayout'
 import type { SubtitleTrackState, WordSelection } from '@/types/subtitle.types'
 import type { ViewMode } from '@/types/theme.types'
+import { useI18n } from '@/hooks/useI18n'
 
 /** Default spot of the subtitle block per region. `bottom-18` clears the control bar; `top-16` clears the top bar. */
 const PLACEMENT_CLASSES: Record<SubtitlePlacement, string> = {
@@ -61,6 +62,7 @@ export function SubtitleOverlay({
   onLineOffsetChange,
   onWordSelect,
 }: SubtitleOverlayProps) {
+  const { t } = useI18n()
   const { settings } = useSubtitleSettings()
   // The chosen sizes are pixels; scaling them with the stage keeps a long line from filling a phone-sized video
   const fontScale = getSubtitleFontScale(useElementWidth(stageRef))
@@ -128,7 +130,7 @@ export function SubtitleOverlay({
           onClick={onToggleReveal}
           className="pointer-events-auto rounded-md bg-black/70 px-3 py-1.5 text-sm font-medium text-white/85 transition-colors hover:bg-black/85 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
         >
-          اكشف الترجمة (R)
+          {t('video.recall.revealWithKey')}
         </button>
       )}
     </div>

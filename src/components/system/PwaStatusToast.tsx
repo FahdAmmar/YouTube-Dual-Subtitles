@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/Button'
+import { useI18n } from '@/hooks/useI18n'
 
 interface PwaStatusToastProps {
   /** A newer version of the app has been downloaded and is waiting */
@@ -11,6 +12,7 @@ interface PwaStatusToastProps {
 
 /** A small note at the bottom of the screen: a new version is ready, or the app now works offline */
 export function PwaStatusToast({ needRefresh, offlineReady, onUpdate, onDismiss }: PwaStatusToastProps) {
+  const { t } = useI18n()
   if (!needRefresh && !offlineReady) return null
 
   return (
@@ -21,21 +23,21 @@ export function PwaStatusToast({ needRefresh, offlineReady, onUpdate, onDismiss 
       >
         {needRefresh ? (
           <>
-            <span className="text-text-primary">نسخة جديدة من التطبيق جاهزة</span>
+            <span className="text-text-primary">{t('app.pwa.updateReady')}</span>
             <div className="flex gap-2">
               <Button size="sm" onClick={onUpdate}>
-                تحديث الآن
+                {t('app.pwa.update')}
               </Button>
               <Button size="sm" variant="secondary" onClick={onDismiss}>
-                لاحقاً
+                {t('app.pwa.later')}
               </Button>
             </div>
           </>
         ) : (
           <>
-            <span className="text-text-primary">التطبيق جاهز للعمل دون اتصال</span>
+            <span className="text-text-primary">{t('app.pwa.offlineReady')}</span>
             <Button size="sm" variant="secondary" onClick={onDismiss}>
-              حسناً
+              {t('common.ok')}
             </Button>
           </>
         )}

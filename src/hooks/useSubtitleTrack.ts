@@ -1,9 +1,11 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { parseSubtitleFile, SubtitleParseError } from '@/lib/subtitles/parseSubtitleFile'
 import { detectLanguageFromCues } from '@/lib/subtitles/detectLanguage'
-import { getLanguageByCode } from '@/constants/languages'
+import { getLanguageByCode, getLanguageLabel } from '@/constants/languages'
 import { readTrackLanguages, saveTrackLanguage } from '@/lib/utils/trackLanguageStore'
 import type { SubtitleCue, SubtitleTrackState } from '@/types/subtitle.types'
+import { useI18n } from './useI18n'
+import { translate, type MessageKey } from '@/lib/i18n/runtime'
 
 /** الحد الأقصى/الأدنى المسموح به للإزاحة اليدوية — نطاق معقول يغطي كل الحالات الواقعية */
 export const MAX_SYNC_OFFSET_SECONDS = 15
@@ -17,6 +19,7 @@ function createEmptyState(languageCode: string, languageLabel: string): Subtitle
     cues: [],
     status: 'empty',
     errorMessage: null,
+    errorKey: null,
     syncOffsetSeconds: 0,
   }
 }
@@ -90,7 +93,7 @@ export function useSubtitleTrack(
    */
   const uploadFile = useCallback(
     async (file: File): Promise<boolean> => {
-      setTrack((previous) => ({ ...previous, status: 'parsing', errorMessage: null }))
+      setTrack((previous) => ({ ...previous, status: 'parsing', errorMessage: null, errorKey: null }))
 
       try {
         const cues = await parseSubtitleFile(file)
@@ -101,6 +104,7 @@ export function useSubtitleTrack(
           cues,
           status: 'ready',
           errorMessage: null,
+          errorKey: null,
           // تصفير الإزاحة تلقائياً عند رفع ملف جديد: إزاحة الملف السابق
           // غير ذات صلة بملف مختلف تماماً، والاحتفاظ بها سيربك المستخدم
           syncOffsetSeconds: 0,
@@ -108,16 +112,14 @@ export function useSubtitleTrack(
         setLoadCount((count) => count + 1)
         return true
       } catch (error) {
-        const message =
-          error instanceof SubtitleParseError
-            ? error.message
-            : 'حدث خطأ غير متوقع أثناء قراءة الملف'
+        const key: MessageKey = error instanceof SubtitleParseError ? error.key : 'common.unexpectedFileError'
         setTrack((previous) => ({
           ...previous,
           cues: [],
           fileName: null,
           status: 'error',
-          errorMessage: message,
+          errorMessage: translate(key),
+          errorKey: key,
         }))
         return false
       }
@@ -165,6 +167,7 @@ export function useSubtitleTrack(
         cues,
         status: 'ready',
         errorMessage: null,
+        errorKey: null,
         syncOffsetSeconds: 0,
       }))
       setLoadCount((count) => count + 1)
@@ -193,8 +196,15 @@ export function useSubtitleTrack(
     setTrack((previous) => createEmptyState(previous.languageCode, previous.languageLabel))
   }, [])
 
+  // The language name is derived from the language code, not stored: it follows the interface language
+  const { language } = useI18n()
+  const localizedTrack = useMemo(
+    () => ({ ...track, languageLabel: getLanguageLabel(track.languageCode, language) ?? track.languageLabel }),
+    [track, language],
+  )
+
   return {
-    track,
+    track: localizedTrack,
     loadCount,
     uploadFile,
     loadCues,

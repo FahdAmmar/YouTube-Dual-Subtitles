@@ -59,11 +59,12 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'مترجم يوتيوب المزدوج',
+        name: 'مترجم يوتيوب المزدوج | YouTube Dual Subtitles',
         short_name: 'DUAL_SUB',
-        description: 'شاهد فيديوهات يوتيوب مع ترجمتين متزامنتين بلغتين مختلفتين في آن واحد',
+        description: 'شاهد فيديوهات يوتيوب مع ترجمتين متزامنتين بلغتين مختلفتين في آن واحد | Watch videos with two synchronized subtitle tracks in two languages at once',
+        // The name and description are bilingual and the install prompt cannot follow the in-app language, so the direction follows the text
         lang: 'ar',
-        dir: 'rtl',
+        dir: 'auto' as unknown as 'ltr' | 'rtl' | undefined,
         // نفس لون الخلفية الداكنة للتطبيق — يمنع وميضاً أبيض عند فتح
         // التطبيق المُثبَّت قبل رسم الواجهة الفعلية (شاشة البداية)
         theme_color: '#0B0E14',

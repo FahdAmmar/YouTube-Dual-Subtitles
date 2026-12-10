@@ -15,15 +15,13 @@ function renderBar(extra: Partial<Parameters<typeof VideoControlBar>[0]> = {}) {
       onSeek={vi.fn()}
       onToggleMute={vi.fn()}
       onSetVolume={vi.fn()}
-      initialAudioState={{ isMuted: false, volume: 100 }}
+      audio={{ volume: 100, isMuted: false, canSetVolume: true }}
       isFullscreen={false}
       onToggleFullscreen={vi.fn()}
       playbackRate={1}
       onSetPlaybackRate={vi.fn()}
       qualityLevels={[]}
       currentQuality="auto"
-      isShadowingEnabled={false}
-      onToggleShadowing={vi.fn()}
       {...extra}
     />,
   )

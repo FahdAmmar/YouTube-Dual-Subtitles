@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import App from '../App'
 import { installMockYouTubeApi, type MockYouTubePlayer } from './testHelpers/mockYouTubePlayer'
+import { STORAGE_KEYS } from '@/constants/theme.constants'
 
 const LAYOUT_KEY = 'ydc:subtitle-layout'
 const SOURCE_SRT = `1\n00:00:00,000 --> 00:00:10,000\nمرحباً بكم\n`
@@ -27,6 +28,7 @@ function makeRect(rect: { top: number; left: number; width: number; height: numb
 beforeEach(() => {
   activePlayer = null
   window.localStorage.clear()
+  window.localStorage.setItem(STORAGE_KEYS.LANGUAGE, '"ar"')
   installMockYouTubeApi((player) => {
     activePlayer = player
   })

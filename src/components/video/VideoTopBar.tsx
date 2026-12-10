@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { useI18n } from '@/hooks/useI18n'
 
 interface VideoTopBarProps {
   languageCode: string
@@ -13,6 +14,7 @@ interface VideoTopBarProps {
  * وشارة صغيرة برمز لغة المصدر (مثال: "AR"، "EN") بطراز الكونسول التقني
  */
 export function VideoTopBar({ languageCode, onBack, trailingControls }: VideoTopBarProps) {
+  const { t } = useI18n()
   return (
     // Overlay on the video (was in normal flow, so it was pushed out of the stage and clipped). The empty gradient
     // stays pointer-events-none so taps still reach the gesture layer underneath.
@@ -22,8 +24,8 @@ export function VideoTopBar({ languageCode, onBack, trailingControls }: VideoTop
         onClick={onBack}
         className="pointer-events-auto flex items-center gap-1 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-white/85 transition-colors hover:text-console focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-console"
       >
-        <ChevronRight size={13} aria-hidden="true" />
-        تغيير الفيديو
+        <ChevronRight size={13} aria-hidden="true" className="ltr:rotate-180" />
+        {t('video.changeVideo')}
       </button>
 
       <div className="pointer-events-auto flex items-center gap-1.5">

@@ -1,0 +1,15 @@
+export const arFormat = {
+  'format.bytes.none': '0 بايت',
+  'format.bytes.b': '{value} بايت',
+  'format.bytes.kb': '{value} ك.ب',
+  'format.bytes.mb': '{value} م.ب',
+  'format.duration.lessThanMinute': 'أقل من دقيقة',
+  'format.duration.minutes': '{minutes} د',
+  'format.duration.hours': '{hours} س',
+  'format.duration.hoursMinutes': '{hours} س {minutes} د',
+  'format.now': 'الآن',
+  'format.interval.tenMinutes': '10 دقائق',
+  'format.interval.oneDay': 'يوم',
+  'format.interval.days': '{count} أيام',
+  'format.interval.daysMany': '{count} يوماً',
+} as const

@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils/cn'
 import { toSyncedFileName } from '@/lib/subtitles/twoPointSync'
 import { SUBTITLE_FILE_ACCEPT } from '@/lib/subtitles/parseSubtitleFile'
 import type { SubtitleTrackState, TrackLanguageControls, TrackOffsetControls } from '@/types/subtitle.types'
+import { useI18n } from '@/hooks/useI18n'
 
 interface SourceFileRowProps {
   track: SubtitleTrackState
@@ -43,6 +44,7 @@ export function SourceFileRow({
   onSeek,
   onRetime,
 }: SourceFileRowProps) {
+  const { t } = useI18n()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
@@ -59,7 +61,10 @@ export function SourceFileRow({
             explicitCode={languageControls.explicitCode}
             onSelect={languageControls.onSelect}
             ariaLabel={languageAriaLabel}
-            title={`لغة المسار (حالياً: ${track.languageLabel}${languageControls.explicitCode ? ' — اختيار صريح' : ' — كشف تلقائي'})`}
+            title={t('console.trackLanguage.title', {
+              language: track.languageLabel,
+              mode: ` — ${t(languageControls.explicitCode ? 'console.trackLanguage.explicit' : 'console.trackLanguage.auto')}`,
+            })}
           />
         </div>
 
@@ -76,7 +81,7 @@ export function SourceFileRow({
           type="file"
           accept={SUBTITLE_FILE_ACCEPT}
           className="sr-only"
-          aria-label={`رفع ملف ترجمة ${track.languageLabel}`}
+          aria-label={t('console.upload.trackFile', { language: track.languageLabel })}
           onChange={handleChange}
         />
       </div>
@@ -85,29 +90,29 @@ export function SourceFileRow({
         {track.status === 'ready' && track.fileName && (
           <p className="flex min-w-0 flex-1 items-center gap-1 truncate text-xs text-success">
             <CheckCircle2 size={11} className="shrink-0" aria-hidden="true" />
-            <span className="truncate">{track.fileName}</span>
+            <span dir="auto" className="truncate">{track.fileName}</span>
           </p>
         )}
         {track.status === 'parsing' && (
           <p className="flex flex-1 items-center gap-1 text-xs text-text-muted">
             <Loader2 size={11} className="animate-spin" aria-hidden="true" />
-            جارٍ التحليل...
+            {t('console.parsing')}
           </p>
         )}
         {track.status === 'error' && track.errorMessage && (
           <p role="alert" className="flex min-w-0 flex-1 items-center gap-1 truncate text-xs text-error">
             <XCircle size={11} className="shrink-0" aria-hidden="true" />
-            <span className="truncate">{track.errorMessage}</span>
+            <span className="truncate">{track.errorKey ? t(track.errorKey) : track.errorMessage}</span>
           </p>
         )}
         {track.status === 'empty' && rememberedFileName && (
           <p className="flex min-w-0 flex-1 items-center gap-1 truncate text-xs text-console">
             <History size={11} className="shrink-0" aria-hidden="true" />
-            <span className="truncate">أعد رفع: {rememberedFileName}</span>
+            <span className="truncate">{t('console.upload.reupload', { name: rememberedFileName })}</span>
           </p>
         )}
         {track.status === 'empty' && !rememberedFileName && (
-          <p className="flex-1 text-xs text-text-muted">لم يُرفع ملف بعد</p>
+          <p className="flex-1 text-xs text-text-muted">{t('console.upload.none')}</p>
         )}
 
         {track.cues.length > 0 && (
